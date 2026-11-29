@@ -13,7 +13,19 @@ var _output: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
-	_reset_knob()
+	resized.connect(_on_resized)
+	_on_resized()
+
+
+func _on_resized() -> void:
+	var min_dim := minf(size.x, size.y)
+	if min_dim > 20.0:
+		max_radius = min_dim * 0.36
+		if knob != null:
+			var ksz := clampf(min_dim * 0.40, 36.0, 58.0)
+			knob.size = Vector2(ksz, ksz)
+	if not _dragging:
+		_reset_knob()
 
 
 func _gui_input(event: InputEvent) -> void:

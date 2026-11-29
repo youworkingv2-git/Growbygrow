@@ -20,10 +20,13 @@ var _show_vi: bool = true
 var _has_choices: bool = false
 
 var _choices_flow: HFlowContainer = null
+var _buttons_flow: HFlowContainer = null
 var _vi_toggle_btn: Button = null
 var _voice_btn: Button = null
 var _pause_voice_btn: Button = null
 
+@onready var box_margin: MarginContainer = $Margin
+@onready var box_hbox: HBoxContainer = $Margin/HBox
 @onready var portrait: TextureRect = $Margin/HBox/Portrait
 @onready var speaker_label: Label = $Margin/HBox/TextCol/SpeakerName
 @onready var text_en_label: Label = $Margin/HBox/TextCol/Scroll/Lines/TextEn
@@ -45,6 +48,8 @@ func _ready() -> void:
 		close_requested.emit()
 	)
 	_build_dynamic_controls()
+	_apply_responsive()
+	EventBus.viewport_breakpoint_changed.connect(func(_b: String, _s: Vector2) -> void: _apply_responsive())
 	EventBus.voice_playback_started.connect(func(_sp: String, _txt: String, _m: Dictionary) -> void: _refresh_voice_controls())
 	EventBus.voice_playback_finished.connect(func(_sp: String, _m: Dictionary) -> void: _refresh_voice_controls())
 
@@ -52,42 +57,72 @@ func _ready() -> void:
 func _build_dynamic_controls() -> void:
 	var text_col := $Margin/HBox/TextCol as VBoxContainer
 	var btns_row := $Margin/HBox/TextCol/ButtonsRow as HBoxContainer
+	btns_row.visible = false
+
+	_buttons_flow = HFlowContainer.new()
+	_buttons_flow.name = "ButtonsFlow"
+	_buttons_flow.alignment = FlowContainer.ALIGNMENT_END
+	_buttons_flow.add_theme_constant_override("h_separation", 8)
+	_buttons_flow.add_theme_constant_override("v_separation", 6)
+	text_col.add_child(_buttons_flow)
 
 	_voice_btn = Button.new()
-	_voice_btn.custom_minimum_size = Vector2(106, 36)
+	_voice_btn.custom_minimum_size = Vector2(92, 34)
 	_voice_btn.focus_mode = Control.FOCUS_NONE
 	_voice_btn.text = LocalizationManager.tr_key("btn_play_voice", "Nghe thoại")
 	UIDesignSystem.apply_button_variant(_voice_btn, "secondary")
 	_voice_btn.pressed.connect(_on_play_voice)
-	btns_row.add_child(_voice_btn)
-	btns_row.move_child(_voice_btn, 0)
+	_buttons_flow.add_child(_voice_btn)
 
 	_pause_voice_btn = Button.new()
-	_pause_voice_btn.custom_minimum_size = Vector2(96, 36)
+	_pause_voice_btn.custom_minimum_size = Vector2(88, 34)
 	_pause_voice_btn.focus_mode = Control.FOCUS_NONE
 	_pause_voice_btn.text = "Tạm dừng"
 	_pause_voice_btn.visible = false
 	UIDesignSystem.apply_button_variant(_pause_voice_btn, "secondary")
 	_pause_voice_btn.pressed.connect(_on_toggle_pause_voice)
-	btns_row.add_child(_pause_voice_btn)
-	btns_row.move_child(_pause_voice_btn, 1)
+	_buttons_flow.add_child(_pause_voice_btn)
 
 	_vi_toggle_btn = Button.new()
-	_vi_toggle_btn.custom_minimum_size = Vector2(126, 36)
+	_vi_toggle_btn.custom_minimum_size = Vector2(110, 34)
 	_vi_toggle_btn.focus_mode = Control.FOCUS_NONE
 	UIDesignSystem.apply_button_variant(_vi_toggle_btn, "secondary")
 	_vi_toggle_btn.pressed.connect(_on_toggle_vi)
-	btns_row.add_child(_vi_toggle_btn)
-	btns_row.move_child(_vi_toggle_btn, 2)
+	_buttons_flow.add_child(_vi_toggle_btn)
 	_refresh_vi_toggle_label()
 
+	close_btn.reparent(_buttons_flow)
+	next_btn.reparent(_buttons_flow)
+
 	_choices_flow = HFlowContainer.new()
-	_choices_flow.add_theme_constant_override("h_separation", 10)
-	_choices_flow.add_theme_constant_override("v_separation", 8)
+	_choices_flow.add_theme_constant_override("h_separation", 8)
+	_choices_flow.add_theme_constant_override("v_separation", 6)
 	_choices_flow.visible = false
 	text_col.add_child(_choices_flow)
-	var row_idx := btns_row.get_index()
-	text_col.move_child(_choices_flow, row_idx)
+	text_col.move_child(_choices_flow, _buttons_flow.get_index())
+
+
+func _apply_responsive() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var compact := vp.x < 680.0 or vp.y < 540.0
+	box_margin.add_theme_constant_override("margin_left", 10 if compact else 16)
+	box_margin.add_theme_constant_override("margin_right", 10 if compact else 16)
+	box_margin.add_theme_constant_override("margin_top", 8 if compact else 12)
+	box_margin.add_theme_constant_override("margin_bottom", 8 if compact else 12)
+	box_hbox.add_theme_constant_override("separation", 10 if compact else 14)
+	portrait.custom_minimum_size = Vector2(54, 54) if compact else Vector2(88, 88)
+	speaker_label.add_theme_font_size_override("font_size", 15 if compact else 18)
+	text_en_label.add_theme_font_size_override("font_size", 14 if compact else 16)
+	text_vi_label.add_theme_font_size_override("font_size", 14 if compact else 16)
+	var btn_h := 34.0 if compact else 40.0
+	for b: Button in [_voice_btn, _pause_voice_btn, _vi_toggle_btn, close_btn, next_btn]:
+		if b != null:
+			b.custom_minimum_size.y = btn_h
+			b.add_theme_font_size_override("font_size", 12 if compact else 15)
+	if close_btn != null:
+		close_btn.custom_minimum_size.x = 74.0 if compact else 96.0
+	if next_btn != null:
+		next_btn.custom_minimum_size.x = 104.0 if compact else 144.0
 
 
 func show_line(line_data: Dictionary, index: int, total: int, allow_close: bool = true) -> void:

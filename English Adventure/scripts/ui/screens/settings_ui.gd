@@ -291,10 +291,24 @@ func open_modal(show_main_menu_button: bool = true) -> void:
 
 func _apply_responsive() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	var cw := minf(600.0, vp.x - 28.0)
-	var ch := minf(520.0, vp.y - 32.0)
+	var compact := vp.x < 640.0 or vp.y < 540.0
+	var cw := minf(600.0, vp.x - 16.0)
+	var ch := minf(520.0, vp.y - 20.0)
 	card.custom_minimum_size = Vector2(cw, ch)
-	card_vbox.custom_minimum_size = Vector2(maxf(260.0, cw - 44.0), maxf(240.0, ch - 36.0))
+	card_vbox.custom_minimum_size = Vector2(maxf(240.0, cw - (28.0 if compact else 44.0)), maxf(220.0, ch - 36.0))
+	title_label.add_theme_font_size_override("font_size", 17 if compact else 22)
+	var lbl_w := 112.0 if vp.x < 540.0 else 180.0
+	for lbl: Label in [music_label, sfx_label, lang_label, control_label, res_label, quality_label, cam_sens_label, _master_label, _voice_label, _learn_label, _speed_label, _accent_label]:
+		if lbl != null:
+			lbl.custom_minimum_size.x = lbl_w
+			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lbl.add_theme_font_size_override("font_size", 13 if compact else 16)
+	if _reset_audio_btn != null:
+		_reset_audio_btn.custom_minimum_size = Vector2(104 if compact else 140, 38 if compact else 44)
+		_reset_audio_btn.add_theme_font_size_override("font_size", 12 if compact else 15)
+	for b: Button in [main_menu_btn, save_btn]:
+		b.custom_minimum_size.y = 38.0 if compact else 44.0
+		b.add_theme_font_size_override("font_size", 13 if compact else 16)
 
 
 func close_modal() -> void:

@@ -3,7 +3,10 @@ extends Control
 ## New Game (with confirmation when save exists), World Map, Settings, and Platform-aware Quit.
 
 @onready var safe_margin: MarginContainer = $SafeMargin
+@onready var panel_margin: MarginContainer = $SafeMargin/Center/MenuPanel/Margin
 @onready var layout_box: BoxContainer = $SafeMargin/Center/MenuPanel/Margin/LayoutBox
+@onready var hero_col: VBoxContainer = $SafeMargin/Center/MenuPanel/Margin/LayoutBox/HeroCol
+@onready var actions_col: VBoxContainer = $SafeMargin/Center/MenuPanel/Margin/LayoutBox/ActionsCol
 @onready var hero_stage: Panel = $SafeMargin/Center/MenuPanel/Margin/LayoutBox/HeroCol/HeroStage
 @onready var status_label: Label = $SafeMargin/Center/MenuPanel/Margin/LayoutBox/HeroCol/StatusLabel
 @onready var title_label: Label = $SafeMargin/Center/MenuPanel/Margin/LayoutBox/ActionsCol/TitleLabel
@@ -117,8 +120,35 @@ func _on_quit_pressed() -> void:
 
 
 func _apply_responsive() -> void:
-	ResponsiveHelper.apply_safe_margin_to_container(safe_margin, get_viewport(), 14)
 	var vp := get_viewport().get_visible_rect().size
 	var is_portrait := vp.y > vp.x or SceneRouter.current_breakpoint == SceneRouter.Breakpoint.MOBILE_PORTRAIT
-	layout_box.vertical = vp.x < 700.0 or is_portrait
-	hero_stage.custom_minimum_size = Vector2(240, 150) if (vp.y < 520.0 or vp.x < 440.0) else (Vector2(300, 210) if is_portrait else Vector2(280, 210))
+	var compact := vp.x < 700.0 or vp.y < 560.0
+	ResponsiveHelper.apply_safe_margin_to_container(safe_margin, get_viewport(), 8 if compact else 14)
+
+	var pad_h := 14 if compact else 24
+	var pad_v := 12 if compact else 22
+	panel_margin.add_theme_constant_override("margin_left", pad_h)
+	panel_margin.add_theme_constant_override("margin_right", pad_h)
+	panel_margin.add_theme_constant_override("margin_top", pad_v)
+	panel_margin.add_theme_constant_override("margin_bottom", pad_v)
+
+	var stack_vert := vp.x < 640.0 or is_portrait
+	layout_box.vertical = stack_vert
+	layout_box.add_theme_constant_override("separation", 10 if compact else 26)
+
+	var col_w := clampf(vp.x - 44.0, 220.0, 340.0) if stack_vert else (220.0 if vp.x < 860.0 else 280.0)
+	var act_w := clampf(vp.x - 44.0, 220.0, 340.0) if stack_vert else (260.0 if vp.x < 860.0 else 300.0)
+	hero_col.custom_minimum_size = Vector2(col_w, 0.0)
+	actions_col.custom_minimum_size = Vector2(act_w, 0.0)
+
+	var stage_h := clampf(vp.y * 0.21, 112.0, 175.0) if stack_vert else (clampf(vp.y * 0.36, 136.0, 185.0) if vp.y < 560.0 else 210.0)
+	hero_stage.custom_minimum_size = Vector2(col_w, stage_h)
+
+	title_label.add_theme_font_size_override("font_size", 21 if compact else 28)
+	subtitle_label.add_theme_font_size_override("font_size", 12 if compact else 14)
+	status_label.add_theme_font_size_override("font_size", 12 if compact else 14)
+
+	var btn_h := 40.0 if (vp.y < 640.0 or compact) else 48.0
+	for b: Button in [continue_btn, new_game_btn, world_map_btn, settings_btn, quit_btn]:
+		b.custom_minimum_size.y = btn_h
+		b.add_theme_font_size_override("font_size", 15 if compact else 17)

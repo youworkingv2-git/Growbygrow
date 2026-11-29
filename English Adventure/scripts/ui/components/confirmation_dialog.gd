@@ -6,6 +6,7 @@ signal confirmed()
 signal cancelled()
 
 @onready var card: PanelContainer = $Center/Card
+@onready var card_vbox: VBoxContainer = $Center/Card/Margin/VBox
 @onready var title_label: Label = $Center/Card/Margin/VBox/TitleLabel
 @onready var body_label: Label = $Center/Card/Margin/VBox/BodyLabel
 @onready var cancel_btn: Button = $Center/Card/Margin/VBox/Buttons/CancelBtn
@@ -24,6 +25,12 @@ func _ready() -> void:
 
 
 func show_dialog(title_text: String, body_text: String, confirm_text: String = "", cancel_text: String = "", danger: bool = false) -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var cw := minf(380.0, vp.x - 24.0)
+	card.custom_minimum_size = Vector2(cw, minf(220.0, vp.y - 24.0))
+	card_vbox.custom_minimum_size = Vector2(maxf(220.0, cw - 44.0), 0.0)
+	cancel_btn.custom_minimum_size.x = minf(130.0, (cw - 60.0) * 0.45)
+	confirm_btn.custom_minimum_size.x = minf(140.0, (cw - 60.0) * 0.48)
 	title_label.text = title_text
 	body_label.text = body_text
 	confirm_btn.text = confirm_text if not confirm_text.is_empty() else LocalizationManager.tr_key("btn_yes_confirm", "Đồng ý")

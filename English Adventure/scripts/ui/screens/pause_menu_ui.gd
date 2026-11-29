@@ -9,6 +9,7 @@ signal settings_requested()
 signal save_and_exit_requested()
 
 @onready var card: PanelContainer = $Center/Card
+@onready var card_vbox: VBoxContainer = $Center/Card/Margin/VBox
 @onready var title_label: Label = $Center/Card/Margin/VBox/TitleLabel
 @onready var resume_btn: Button = $Center/Card/Margin/VBox/Buttons/ResumeBtn
 @onready var map_btn: Button = $Center/Card/Margin/VBox/Buttons/MapBtn
@@ -44,9 +45,19 @@ func _ready() -> void:
 		save_and_exit_requested.emit()
 	)
 	EventBus.ui_locale_changed.connect(func(_l: String) -> void: _refresh_texts())
+	EventBus.viewport_breakpoint_changed.connect(func(_b: String, _s: Vector2) -> void: _apply_responsive())
+	_apply_responsive()
+
+
+func _apply_responsive() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var cw := minf(360.0, vp.x - 24.0)
+	card.custom_minimum_size = Vector2(cw, minf(340.0, vp.y - 24.0))
+	card_vbox.custom_minimum_size = Vector2(maxf(220.0, cw - 48.0), 0.0)
 
 
 func open_pause() -> void:
+	_apply_responsive()
 	_refresh_texts()
 	visible = true
 	EventBus.pause_toggled.emit(true)

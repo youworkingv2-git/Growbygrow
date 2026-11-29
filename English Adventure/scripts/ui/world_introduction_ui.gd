@@ -7,7 +7,10 @@ var _index: int = 0
 
 @onready var safe_margin: MarginContainer = $SafeMargin
 @onready var center_panel: PanelContainer = $SafeMargin/Center/CenterPanel
+@onready var center_margin: MarginContainer = $SafeMargin/Center/CenterPanel/Margin
 @onready var center_vbox: VBoxContainer = $SafeMargin/Center/CenterPanel/Margin/VBox
+@onready var intro_title: Label = $SafeMargin/Center/CenterPanel/Margin/VBox/HeaderRow/Title
+@onready var island_banner: Panel = $SafeMargin/Center/CenterPanel/Margin/VBox/IslandBanner
 @onready var portrait: SubViewportContainer = $SafeMargin/Center/CenterPanel/Margin/VBox/SpeakerRow/Portrait
 @onready var speaker_stage: Diorama3DStage = $SafeMargin/Center/CenterPanel/Margin/VBox/SpeakerRow/Portrait/SubViewport/SpeakerStage3D
 @onready var speaker_label: Label = $SafeMargin/Center/CenterPanel/Margin/VBox/SpeakerRow/SpeakerInfo/SpeakerName
@@ -41,12 +44,26 @@ func _ready() -> void:
 
 
 func _apply_responsive() -> void:
-	ResponsiveHelper.apply_safe_margin_to_container(safe_margin, get_viewport(), 14)
 	var vp := get_viewport().get_visible_rect().size
-	var panel_w := minf(680.0, vp.x - 32.0)
-	var inner_w := maxf(260.0, panel_w - 48.0)
-	center_panel.custom_minimum_size = Vector2(panel_w, minf(420.0, vp.y - 36.0))
+	var compact := vp.x < 680.0 or vp.y < 540.0
+	ResponsiveHelper.apply_safe_margin_to_container(safe_margin, get_viewport(), 8 if compact else 14)
+	var pad_h := 14 if compact else 24
+	var pad_v := 12 if compact else 18
+	center_margin.add_theme_constant_override("margin_left", pad_h)
+	center_margin.add_theme_constant_override("margin_right", pad_h)
+	center_margin.add_theme_constant_override("margin_top", pad_v)
+	center_margin.add_theme_constant_override("margin_bottom", pad_v)
+	var panel_w := minf(680.0, vp.x - 16.0)
+	var inner_w := maxf(240.0, panel_w - float(pad_h * 2))
+	center_panel.custom_minimum_size = Vector2(panel_w, minf(420.0, vp.y - 24.0))
 	center_vbox.custom_minimum_size = Vector2(inner_w, 0.0)
+	intro_title.clip_text = true
+	intro_title.add_theme_font_size_override("font_size", 16 if compact else 22)
+	island_banner.custom_minimum_size = Vector2(0, 68 if compact else 96)
+	portrait.custom_minimum_size = Vector2(64, 64) if compact else Vector2(92, 92)
+	skip_btn.custom_minimum_size = Vector2(78 if compact else 104, 36 if compact else 40)
+	prev_btn.custom_minimum_size = Vector2(98 if compact else 130, 38 if compact else 42)
+	next_btn.custom_minimum_size = Vector2(124 if compact else 160, 40 if compact else 44)
 
 
 func _show_current_line() -> void:

@@ -30,11 +30,14 @@ var _cam_touch_idx: int = -1
 var _cam_mouse_drag: bool = false
 
 @onready var top_bar: PanelContainer = $TopBar
+@onready var top_bar_margin: MarginContainer = $TopBar/Margin
 @onready var avatar_icon: TextureRect = $TopBar/Margin/Row/ProfileBox/Avatar
 @onready var player_info_label: Label = $TopBar/Margin/Row/ProfileBox/StatsCol/PlayerInfo
 @onready var exp_bar: ProgressBar = $TopBar/Margin/Row/ProfileBox/StatsCol/ExpRow/ExpBar
 @onready var exp_label: Label = $TopBar/Margin/Row/ProfileBox/StatsCol/ExpRow/ExpLabel
+@onready var gold_icon: TextureRect = $TopBar/Margin/Row/RightStats/GoldChip/Icon
 @onready var gold_label: Label = $TopBar/Margin/Row/RightStats/GoldChip/GoldLabel
+@onready var crystal_icon: TextureRect = $TopBar/Margin/Row/RightStats/CrystalChip/Icon
 @onready var crystal_label: Label = $TopBar/Margin/Row/RightStats/CrystalChip/CrystalLabel
 
 @onready var top_right_cluster: VBoxContainer = $TopRightCluster
@@ -46,6 +49,7 @@ var _cam_mouse_drag: bool = false
 @onready var area_title_label: Label = $TopRightCluster/AreaBadge/Margin/AreaTitle
 
 @onready var quest_tracker_panel: PanelContainer = $QuestTracker
+@onready var tracker_icon: TextureRect = $QuestTracker/Margin/Row/ScrollIcon
 @onready var tracker_title: Label = $QuestTracker/Margin/Row/VBox/Title
 @onready var tracker_step: Label = $QuestTracker/Margin/Row/VBox/StepLabel
 
@@ -925,76 +929,130 @@ func _apply_responsive() -> void:
 	var left_pad := int(safe["left"])
 	var right_pad := int(safe["right"])
 	var bottom_pad := int(safe["bottom"])
-	var compact := vp.x < 740.0
+	var narrow := vp.x < 560.0
+	var compact := vp.x < 740.0 or vp.y < 540.0
 	var use_touch := SceneRouter.is_mobile_or_compact() or _touch_input_seen
 
-	var left_panel_w := minf(332.0, maxf(210.0, vp.x * (0.48 if compact else 0.30)))
-	top_bar.offset_left = 12.0 + float(left_pad)
-	top_bar.offset_right = 12.0 + float(left_pad) + left_panel_w
-	top_bar.offset_top = 10.0 + float(top_pad)
-	top_bar.offset_bottom = 66.0 + float(top_pad)
-
-	quest_tracker_panel.offset_left = 12.0 + float(left_pad)
-	quest_tracker_panel.offset_right = 12.0 + float(left_pad) + left_panel_w
-	quest_tracker_panel.offset_top = 72.0 + float(top_pad)
-	quest_tracker_panel.offset_bottom = 148.0 + float(top_pad)
-
-	var map_sz := 88.0 if compact else 118.0
+	# 1. TopBar & QuestTracker (never clip currency or overlap TopRightCluster on narrow phones)
+	var map_sz := 74.0 if narrow else (88.0 if compact else 118.0)
+	var btn_sz_top := 32.0 if narrow else (34.0 if compact else 38.0)
+	settings_btn.custom_minimum_size = Vector2(btn_sz_top, btn_sz_top)
+	pause_btn.custom_minimum_size = Vector2(btn_sz_top, btn_sz_top)
 	minimap_panel.custom_minimum_size = Vector2(map_sz + 4.0, map_sz + 4.0)
 	minimap.custom_minimum_size = Vector2(map_sz, map_sz)
-	var cluster_w := map_sz + 52.0
-	top_right_cluster.offset_right = -12.0 - float(right_pad)
-	top_right_cluster.offset_left = -12.0 - float(right_pad) - cluster_w
-	top_right_cluster.offset_top = 10.0 + float(top_pad)
-	top_right_cluster.offset_bottom = 44.0 + map_sz + float(top_pad)
-	area_badge.visible = vp.x >= 460.0
+	var cluster_w := map_sz + btn_sz_top + 14.0
+	top_right_cluster.offset_right = -10.0 - float(right_pad)
+	top_right_cluster.offset_left = -10.0 - float(right_pad) - cluster_w
+	top_right_cluster.offset_top = 8.0 + float(top_pad)
+	top_right_cluster.offset_bottom = 38.0 + map_sz + float(top_pad)
+	area_badge.visible = vp.x >= 440.0
 
-	var dock_btn_w := 42.0 if use_touch else 56.0
+	var max_left_w := maxf(188.0, vp.x - cluster_w - 28.0 - float(left_pad + right_pad))
+	var left_panel_w := minf(332.0, max_left_w) if compact else minf(340.0, maxf(240.0, vp.x * 0.30))
+	var top_bar_h := 48.0 if narrow else (52.0 if compact else 56.0)
+	top_bar.offset_left = 10.0 + float(left_pad)
+	top_bar.offset_right = 10.0 + float(left_pad) + left_panel_w
+	top_bar.offset_top = 8.0 + float(top_pad)
+	top_bar.offset_bottom = 8.0 + float(top_pad) + top_bar_h
+	top_bar_margin.add_theme_constant_override("margin_left", 7 if narrow else 10)
+	top_bar_margin.add_theme_constant_override("margin_right", 8 if narrow else 12)
+	top_bar_margin.add_theme_constant_override("margin_top", 4 if narrow else 6)
+	top_bar_margin.add_theme_constant_override("margin_bottom", 4 if narrow else 6)
+
+	avatar_icon.custom_minimum_size = Vector2(28, 28) if narrow else (Vector2(32, 32) if compact else Vector2(38, 38))
+	exp_bar.custom_minimum_size = Vector2(46, 8) if narrow else (Vector2(64, 9) if compact else Vector2(88, 10))
+	exp_label.visible = vp.x >= 520.0
+	player_info_label.add_theme_font_size_override("font_size", 11 if narrow else (12 if compact else 13))
+	gold_icon.custom_minimum_size = Vector2(16, 16) if narrow else Vector2(20, 20)
+	crystal_icon.custom_minimum_size = Vector2(16, 16) if narrow else Vector2(20, 20)
+	gold_label.add_theme_font_size_override("font_size", 11 if narrow else 13)
+	crystal_label.add_theme_font_size_override("font_size", 11 if narrow else 13)
+
+	var tracker_top := 12.0 + top_bar_h + float(top_pad)
+	var tracker_h := 58.0 if narrow else (66.0 if compact else 76.0)
+	quest_tracker_panel.offset_left = 10.0 + float(left_pad)
+	quest_tracker_panel.offset_right = 10.0 + float(left_pad) + left_panel_w
+	quest_tracker_panel.offset_top = tracker_top
+	quest_tracker_panel.offset_bottom = tracker_top + tracker_h
+	tracker_icon.custom_minimum_size = Vector2(20, 20) if narrow else Vector2(26, 26)
+	tracker_title.add_theme_font_size_override("font_size", 11 if narrow else 13)
+	tracker_step.add_theme_font_size_override("font_size", 11 if narrow else 12)
+
+	# 2. BottomDock & Touch Controls (Joystick + RightPad + InteractBanner cleanly separated)
+	var dock_btn_w := 38.0 if narrow else (42.0 if use_touch else 56.0)
+	var dock_btn_h := 34.0 if narrow else 38.0
 	for b: Button in [map_btn, quests_btn, bag_btn, desktop_buddy_btn, learn_btn, minigames_btn, save_btn]:
-		b.custom_minimum_size = Vector2(dock_btn_w, 38.0)
+		b.custom_minimum_size = Vector2(dock_btn_w, dock_btn_h)
+		b.add_theme_font_size_override("font_size", 10 if narrow else 12)
 
 	save_btn.visible = not compact
 	var visible_dock_btns := (6 if desktop_buddy_btn.visible else 5) - (1 if compact else 0)
-	var dock_w := minf(vp.x - 24.0 - float(left_pad + right_pad), float(visible_dock_btns) * (dock_btn_w + 8.0) + 24.0)
+	var dock_w := minf(vp.x - 16.0 - float(left_pad + right_pad), float(visible_dock_btns) * (dock_btn_w + 6.0) + 20.0)
+	var dock_h := 44.0 if narrow else 50.0
 	bottom_dock.offset_left = -dock_w * 0.5
 	bottom_dock.offset_right = dock_w * 0.5
-	bottom_dock.offset_bottom = -10.0 - float(bottom_pad)
-	bottom_dock.offset_top = -60.0 - float(bottom_pad)
+	bottom_dock.offset_bottom = -8.0 - float(bottom_pad)
+	bottom_dock.offset_top = -8.0 - dock_h - float(bottom_pad)
 
 	controls_hint.offset_left = 12.0 + float(left_pad)
 	controls_hint.offset_bottom = -10.0 - float(bottom_pad)
 	controls_hint.offset_top = -38.0 - float(bottom_pad)
 
-	# Keep touch Joystick & RightPad safely above BottomDock with zero overlap
-	var touch_bottom_base := 72.0 + float(bottom_pad)
-	var joy_sz := 118.0 if vp.x < 680.0 else 138.0
-	joystick.offset_left = 14.0 + float(left_pad)
-	joystick.offset_right = 14.0 + float(left_pad) + joy_sz
+	var touch_bottom_base := (dock_h + 18.0) + float(bottom_pad)
+	var joy_sz := 106.0 if narrow else (118.0 if vp.x < 740.0 else 136.0)
+	joystick.offset_left = 12.0 + float(left_pad)
+	joystick.offset_right = 12.0 + float(left_pad) + joy_sz
 	joystick.offset_bottom = -touch_bottom_base
 	joystick.offset_top = -touch_bottom_base - joy_sz
 
-	touch_right_pad.offset_right = -14.0 - float(right_pad)
-	touch_right_pad.offset_left = -14.0 - float(right_pad) - (124.0 if vp.x < 680.0 else 138.0)
+	var rpad_w := 108.0 if narrow else (122.0 if vp.x < 740.0 else 138.0)
+	var rpad_btn_h := 38.0 if narrow else 44.0
+	buddy_btn.custom_minimum_size = Vector2(0, rpad_btn_h)
+	touch_jump_btn.custom_minimum_size = Vector2(0, rpad_btn_h)
+	touch_interact_btn.custom_minimum_size = Vector2(0, rpad_btn_h + 6.0)
+	var rpad_h := rpad_btn_h * 3.0 + 24.0
+	touch_right_pad.offset_right = -12.0 - float(right_pad)
+	touch_right_pad.offset_left = -12.0 - float(right_pad) - rpad_w
 	touch_right_pad.offset_bottom = -touch_bottom_base
-	touch_right_pad.offset_top = -touch_bottom_base - 156.0
+	touch_right_pad.offset_top = -touch_bottom_base - rpad_h
+
+	# Position InteractBanner cleanly so it never overlaps Joystick/RightPad on narrow phones
+	var banner_half_w := minf(170.0, (vp.x - 28.0) * 0.5)
+	var banner_bottom := -(touch_bottom_base + maxf(joy_sz, rpad_h) + 10.0) if (use_touch and vp.x < 640.0) else -(dock_h + 18.0 + float(bottom_pad))
+	interact_banner.offset_left = -banner_half_w
+	interact_banner.offset_right = banner_half_w
+	interact_banner.offset_bottom = banner_bottom
+	interact_banner.offset_top = banner_bottom - (40.0 if narrow else 46.0)
+
+	# 3. DialogueBox & All Modals clamped safely to mobile screen bounds
+	var dlg_h := clampf(vp.y * 0.42, 168.0, 225.0) if compact else 205.0
+	dialogue_box.offset_left = (10.0 if compact else 20.0) + float(left_pad)
+	dialogue_box.offset_right = -(10.0 if compact else 20.0) - float(right_pad)
+	dialogue_box.offset_bottom = -10.0 - float(bottom_pad)
+	dialogue_box.offset_top = -10.0 - dlg_h - float(bottom_pad)
+
+	_clamp_center_modal(quest_intro_popup, 500.0, 300.0, vp)
+	_clamp_center_modal(quest_done_popup, 510.0, 330.0, vp)
+	_clamp_center_modal(area_locked_popup, 440.0, 230.0, vp)
+	_clamp_center_modal(area_unlocked_popup, 490.0, 280.0, vp)
+	_clamp_center_modal(quest_log_modal, 660.0, 440.0, vp)
+	_clamp_center_modal(bag_modal, 560.0, 390.0, vp)
+	_clamp_center_modal(learning_hub_modal, 920.0, 580.0, vp)
 
 	_refresh_localized_labels()
 	if _has_focused_target:
 		var prefix := "Chạm: " if SceneRouter.is_mobile_or_compact() else "[E] Tương tác: "
 		interact_banner.text = prefix + _focused_target_title
 
-	var modal_half_w := minf(330.0, (vp.x - 28.0) * 0.5)
-	quest_log_modal.offset_left = -modal_half_w
-	quest_log_modal.offset_right = modal_half_w
-	var bag_half_w := minf(280.0, (vp.x - 28.0) * 0.5)
-	bag_modal.offset_left = -bag_half_w
-	bag_modal.offset_right = bag_half_w
-
-	var hub_half_w := minf(460.0, (vp.x - 24.0) * 0.5)
-	var hub_half_h := minf(290.0, (vp.y - 36.0) * 0.5)
-	learning_hub_modal.offset_left = -hub_half_w
-	learning_hub_modal.offset_right = hub_half_w
-	learning_hub_modal.offset_top = -hub_half_h
-	learning_hub_modal.offset_bottom = hub_half_h
-
 	_sync_overlay_visibility()
+
+
+func _clamp_center_modal(modal: Control, max_w: float, max_h: float, vp: Vector2) -> void:
+	if modal == null:
+		return
+	var half_w := minf(max_w * 0.5, (vp.x - 16.0) * 0.5)
+	var half_h := minf(max_h * 0.5, (vp.y - 20.0) * 0.5)
+	modal.offset_left = -half_w
+	modal.offset_right = half_w
+	modal.offset_top = -half_h
+	modal.offset_bottom = half_h

@@ -17,12 +17,14 @@ var _last_canvas_size: Vector2 = Vector2.ZERO
 var _last_node_positions: Dictionary = {}
 
 @onready var main_margin: MarginContainer = $MainMargin
+@onready var map_container: PanelContainer = $MainMargin/MainVBox/BodySplit/MapCanvasContainer
 @onready var map_canvas: Control = $MainMargin/MainVBox/BodySplit/MapCanvasContainer/MapCanvas
 @onready var map_3d_viewport: SubViewport = $MainMargin/MainVBox/BodySplit/MapCanvasContainer/MapCanvas/Map3DViewportContainer/SubViewport
 @onready var map_3d_scene: AlphabetIsland3DMap = $MainMargin/MainVBox/BodySplit/MapCanvasContainer/MapCanvas/Map3DViewportContainer/SubViewport/AlphabetIsland3DMap
 @onready var connections_layer: Control = $MainMargin/MainVBox/BodySplit/MapCanvasContainer/MapCanvas/ConnectionsLayer
 @onready var nodes_layer: Control = $MainMargin/MainVBox/BodySplit/MapCanvasContainer/MapCanvas/NodesLayer
 @onready var body_split: BoxContainer = $MainMargin/MainVBox/BodySplit
+@onready var info_panel: PanelContainer = $MainMargin/MainVBox/BodySplit/InfoPanel
 @onready var area_illustration: TextureRect = $MainMargin/MainVBox/BodySplit/InfoPanel/Margin/VBox/AreaHeader/AreaIllustration
 @onready var info_title: Label = $MainMargin/MainVBox/BodySplit/InfoPanel/Margin/VBox/AreaHeader/TitleCol/AreaTitle
 @onready var info_status: Label = $MainMargin/MainVBox/BodySplit/InfoPanel/Margin/VBox/AreaHeader/TitleCol/StatusBadge
@@ -30,9 +32,11 @@ var _last_node_positions: Dictionary = {}
 @onready var related_quests_box: VBoxContainer = $MainMargin/MainVBox/BodySplit/InfoPanel/Margin/VBox/Scroll/Details/RelatedQuestsBox
 @onready var info_unlock: Label = $MainMargin/MainVBox/BodySplit/InfoPanel/Margin/VBox/Scroll/Details/UnlockHint
 @onready var travel_btn: Button = $MainMargin/MainVBox/BodySplit/InfoPanel/Margin/VBox/TravelBtn
+@onready var header_title: Label = $MainMargin/MainVBox/HeaderBar/Title
 @onready var main_menu_btn: Button = $MainMargin/MainVBox/HeaderBar/MainMenuBtn
 @onready var settings_btn: Button = $MainMargin/MainVBox/HeaderBar/SettingsBtn
 @onready var back_btn: Button = $MainMargin/MainVBox/HeaderBar/BackToAreaBtn
+@onready var future_worlds_bar: PanelContainer = $MainMargin/MainVBox/FutureWorldsBar
 @onready var future_worlds_row: HBoxContainer = $MainMargin/MainVBox/FutureWorldsBar/Scroll/Row
 @onready var locked_popup: PanelContainer = $AreaLockedPopup
 @onready var locked_reason_label: Label = $AreaLockedPopup/Margin/VBox/ReasonLabel
@@ -282,7 +286,37 @@ func _status_color(status: String) -> Color:
 
 
 func _apply_responsive() -> void:
-	ResponsiveHelper.apply_safe_margin_to_container(main_margin, get_viewport(), 14)
 	var vp := get_viewport().get_visible_rect().size
-	body_split.vertical = vp.x < 860.0
+	var compact := vp.x < 720.0 or vp.y < 540.0
+	ResponsiveHelper.apply_safe_margin_to_container(main_margin, get_viewport(), 8 if compact else 14)
+
+	var stacked := vp.x < 820.0
+	body_split.vertical = stacked
+	body_split.add_theme_constant_override("separation", 8 if compact else 14)
+
+	if compact:
+		header_title.add_theme_font_size_override("font_size", 14)
+		main_menu_btn.text = "Menu"
+		main_menu_btn.custom_minimum_size = Vector2(72, 34)
+		settings_btn.custom_minimum_size = Vector2(74, 34)
+		back_btn.text = "< Khám phá"
+		back_btn.custom_minimum_size = Vector2(96, 34)
+	else:
+		header_title.add_theme_font_size_override("font_size", 22)
+		main_menu_btn.text = "Menu Chính"
+		main_menu_btn.custom_minimum_size = Vector2(118, 42)
+		settings_btn.custom_minimum_size = Vector2(96, 42)
+		back_btn.text = "< Quay lại khám phá"
+		back_btn.custom_minimum_size = Vector2(160, 42)
+
+	if stacked:
+		map_container.custom_minimum_size = Vector2(0, clampf(vp.y * 0.40, 180.0, 320.0))
+		map_container.size_flags_stretch_ratio = 1.35
+		info_panel.custom_minimum_size = Vector2(0, clampf(vp.y * 0.28, 160.0, 230.0))
+	else:
+		map_container.custom_minimum_size = Vector2(0, 220)
+		map_container.size_flags_stretch_ratio = 1.0
+		info_panel.custom_minimum_size = Vector2(310 if vp.x < 1050.0 else 340, 220)
+
+	future_worlds_bar.custom_minimum_size = Vector2(0, 44 if compact else 58)
 	call_deferred("_layout_map_nodes")

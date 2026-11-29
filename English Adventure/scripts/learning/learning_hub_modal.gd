@@ -62,16 +62,33 @@ func _ready() -> void:
 	tab_progress_btn.pressed.connect(func() -> void: _switch_tab("progress"))
 
 	_refresh_accent_button()
+	EventBus.viewport_breakpoint_changed.connect(func(_b: String, _s: Vector2) -> void: _apply_responsive())
+	_apply_responsive()
 
 
 func open_hub(initial_lesson_id: String = "") -> void:
 	_in_runner = false
+	_apply_responsive()
 	_refresh_accent_button()
 	UIAnimator.animate_popup_open(self)
 	if not initial_lesson_id.is_empty():
 		start_lesson_runner(initial_lesson_id)
 	else:
 		_switch_tab("lessons")
+
+
+func _apply_responsive() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var compact := vp.x < 680.0 or vp.y < 540.0
+	header_title.add_theme_font_size_override("font_size", 14 if compact else 18)
+	accent_btn.custom_minimum_size = Vector2(102 if compact else 146, 34 if compact else 38)
+	accent_btn.add_theme_font_size_override("font_size", 11 if compact else 14)
+	close_btn.custom_minimum_size = Vector2(64 if compact else 82, 34 if compact else 38)
+	close_btn.add_theme_font_size_override("font_size", 12 if compact else 14)
+	for b: Button in [tab_lessons_btn, tab_phonics_btn, tab_vocab_btn, tab_grammar_btn, tab_progress_btn]:
+		b.custom_minimum_size.y = 34 if compact else 38
+		b.add_theme_font_size_override("font_size", 11 if compact else 14)
+	tab_phonics_btn.text = "Chữ cái" if compact else "Chữ cái & Âm"
 
 
 func close_modal() -> void:

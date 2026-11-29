@@ -9,7 +9,10 @@ var _arcade_mode: bool = false
 var _selected_diff_override: String = "auto"
 
 var _backdrop: ColorRect
+var _margin_wrap: MarginContainer
 var _shell: PanelContainer
+var _shell_sb: StyleBoxFlat
+var _header: HFlowContainer
 var _title_lbl: Label
 var _progress_lbl: Label
 var _progress_bar: ProgressBar
@@ -33,6 +36,7 @@ var _gameplay_vbox: VBoxContainer
 var _game_host: Control
 var _status_hint_lbl: Label
 var _feedback_panel: PanelContainer
+var _fb_box: BoxContainer
 var _fb_title_lbl: Label
 var _fb_detail_lbl: Label
 var _fb_example_lbl: Label
@@ -59,6 +63,8 @@ func _ready() -> void:
 	MiniGameManager.launch_modal_requested.connect(_on_launch_session)
 	MiniGameManager.close_modal_requested.connect(_on_close_requested)
 	MiniGameManager.launch_arcade_requested.connect(open_arcade)
+	EventBus.viewport_breakpoint_changed.connect(func(_b: String, _s: Vector2) -> void: _apply_responsive())
+	_apply_responsive()
 
 
 func is_overlay_visible() -> bool:
@@ -72,64 +78,65 @@ func _build_ui() -> void:
 	_backdrop.color = Color(0.05, 0.08, 0.16, 0.72)
 	add_child(_backdrop)
 
-	var margin_wrap := MarginContainer.new()
-	margin_wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin_wrap.add_theme_constant_override("margin_left", 28)
-	margin_wrap.add_theme_constant_override("margin_right", 28)
-	margin_wrap.add_theme_constant_override("margin_top", 22)
-	margin_wrap.add_theme_constant_override("margin_bottom", 22)
-	_backdrop.add_child(margin_wrap)
+	_margin_wrap = MarginContainer.new()
+	_margin_wrap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_margin_wrap.add_theme_constant_override("margin_left", 28)
+	_margin_wrap.add_theme_constant_override("margin_right", 28)
+	_margin_wrap.add_theme_constant_override("margin_top", 22)
+	_margin_wrap.add_theme_constant_override("margin_bottom", 22)
+	_backdrop.add_child(_margin_wrap)
 
 	_shell = PanelContainer.new()
-	var shell_sb := StyleBoxFlat.new()
-	shell_sb.bg_color = Color(0.98, 0.96, 0.91, 1.0)
-	shell_sb.border_color = Color(0.82, 0.64, 0.24, 1.0)
-	shell_sb.set_border_width_all(4)
-	shell_sb.set_corner_radius_all(22)
-	shell_sb.content_margin_left = 20
-	shell_sb.content_margin_right = 20
-	shell_sb.content_margin_top = 16
-	shell_sb.content_margin_bottom = 16
-	_shell.add_theme_stylebox_override("panel", shell_sb)
-	margin_wrap.add_child(_shell)
+	_shell_sb = StyleBoxFlat.new()
+	_shell_sb.bg_color = Color(0.98, 0.96, 0.91, 1.0)
+	_shell_sb.border_color = Color(0.82, 0.64, 0.24, 1.0)
+	_shell_sb.set_border_width_all(4)
+	_shell_sb.set_corner_radius_all(22)
+	_shell_sb.content_margin_left = 20
+	_shell_sb.content_margin_right = 20
+	_shell_sb.content_margin_top = 16
+	_shell_sb.content_margin_bottom = 16
+	_shell.add_theme_stylebox_override("panel", _shell_sb)
+	_margin_wrap.add_child(_shell)
 
 	var root_vb := VBoxContainer.new()
 	root_vb.add_theme_constant_override("separation", 12)
 	_shell.add_child(root_vb)
 
-	# Header
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 12)
-	root_vb.add_child(header)
+	# Header (HFlowContainer wraps cleanly on mobile portrait)
+	_header = HFlowContainer.new()
+	_header.add_theme_constant_override("h_separation", 10)
+	_header.add_theme_constant_override("v_separation", 8)
+	root_vb.add_child(_header)
 
 	_title_lbl = Label.new()
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_lbl.add_theme_font_size_override("font_size", 24)
 	_title_lbl.add_theme_color_override("font_color", Color(0.14, 0.22, 0.4, 1))
-	header.add_child(_title_lbl)
+	_header.add_child(_title_lbl)
 
 	_diff_pill = Label.new()
 	_diff_pill.add_theme_font_size_override("font_size", 15)
 	_diff_pill.add_theme_color_override("font_color", Color(0.56, 0.34, 0.08, 1))
-	header.add_child(_diff_pill)
+	_header.add_child(_diff_pill)
 
 	_progress_lbl = Label.new()
 	_progress_lbl.add_theme_font_size_override("font_size", 16)
 	_progress_lbl.add_theme_color_override("font_color", Color(0.2, 0.38, 0.58, 1))
-	header.add_child(_progress_lbl)
+	_header.add_child(_progress_lbl)
 
-	_arcade_back_btn = _styled_btn("<- Trung tâm", Color(0.76, 0.48, 0.14, 1), Vector2(138, 40))
+	_arcade_back_btn = _styled_btn("<- Trung tâm", Color(0.76, 0.48, 0.14, 1), Vector2(124, 38))
 	_arcade_back_btn.visible = false
 	_arcade_back_btn.pressed.connect(_return_to_arcade)
-	header.add_child(_arcade_back_btn)
+	_header.add_child(_arcade_back_btn)
 
-	_bgm_toggle_btn = _styled_btn("Nhạc nền: Bật", Color(0.32, 0.46, 0.68, 1), Vector2(130, 40))
+	_bgm_toggle_btn = _styled_btn("Nhạc nền: Bật", Color(0.32, 0.46, 0.68, 1), Vector2(118, 38))
 	_bgm_toggle_btn.pressed.connect(_toggle_bgm_mute)
-	header.add_child(_bgm_toggle_btn)
+	_header.add_child(_bgm_toggle_btn)
 
-	_close_btn = _styled_btn("Thoát (Esc)", Color(0.76, 0.28, 0.26, 1), Vector2(116, 40))
+	_close_btn = _styled_btn("Thoát (Esc)", Color(0.76, 0.28, 0.26, 1), Vector2(106, 38))
 	_close_btn.pressed.connect(_on_exit_pressed)
-	header.add_child(_close_btn)
+	_header.add_child(_close_btn)
 
 	_progress_bar = ProgressBar.new()
 	_progress_bar.custom_minimum_size = Vector2(0, 12)
@@ -241,14 +248,14 @@ func _build_ui() -> void:
 	_feedback_panel.visible = false
 	_gameplay_vbox.add_child(_feedback_panel)
 
-	var fb_hb := HBoxContainer.new()
-	fb_hb.add_theme_constant_override("separation", 14)
-	_feedback_panel.add_child(fb_hb)
+	_fb_box = BoxContainer.new()
+	_fb_box.add_theme_constant_override("separation", 10)
+	_feedback_panel.add_child(_fb_box)
 
 	var fb_text_vb := VBoxContainer.new()
 	fb_text_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fb_text_vb.add_theme_constant_override("separation", 4)
-	fb_hb.add_child(fb_text_vb)
+	_fb_box.add_child(fb_text_vb)
 
 	_fb_title_lbl = Label.new()
 	_fb_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -267,10 +274,11 @@ func _build_ui() -> void:
 	_fb_example_lbl.add_theme_color_override("font_color", Color(0.28, 0.36, 0.46, 1))
 	fb_text_vb.add_child(_fb_example_lbl)
 
-	var fb_btns := HBoxContainer.new()
-	fb_btns.alignment = BoxContainer.ALIGNMENT_END
-	fb_btns.add_theme_constant_override("separation", 10)
-	fb_hb.add_child(fb_btns)
+	var fb_btns := HFlowContainer.new()
+	fb_btns.alignment = FlowContainer.ALIGNMENT_END
+	fb_btns.add_theme_constant_override("h_separation", 8)
+	fb_btns.add_theme_constant_override("v_separation", 8)
+	_fb_box.add_child(fb_btns)
 
 	_fb_replay_btn = _styled_btn("Nghe lại", Color(0.18, 0.52, 0.86, 1), Vector2(110, 44))
 	_fb_replay_btn.pressed.connect(_replay_feedback_audio)
@@ -315,22 +323,52 @@ func _build_ui() -> void:
 	_sum_rewards_lbl.add_theme_color_override("font_color", Color(0.14, 0.52, 0.26, 1))
 	_summary_panel.add_child(_sum_rewards_lbl)
 
-	var sum_btns := HBoxContainer.new()
-	sum_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	sum_btns.add_theme_constant_override("separation", 16)
+	var sum_btns := HFlowContainer.new()
+	sum_btns.alignment = FlowContainer.ALIGNMENT_CENTER
+	sum_btns.add_theme_constant_override("h_separation", 12)
+	sum_btns.add_theme_constant_override("v_separation", 10)
 	_summary_panel.add_child(sum_btns)
 
-	_sum_replay_btn = _styled_btn("Chơi lại", Color(0.2, 0.52, 0.86, 1), Vector2(150, 50))
+	_sum_replay_btn = _styled_btn("Chơi lại", Color(0.2, 0.52, 0.86, 1), Vector2(136, 46))
 	_sum_replay_btn.pressed.connect(_replay_current_minigame)
 	sum_btns.add_child(_sum_replay_btn)
 
-	_sum_arcade_btn = _styled_btn("Về Trung Tâm Trò chơi", Color(0.76, 0.48, 0.14, 1), Vector2(230, 50))
+	_sum_arcade_btn = _styled_btn("Về Trung Tâm Trò chơi", Color(0.76, 0.48, 0.14, 1), Vector2(204, 46))
 	_sum_arcade_btn.pressed.connect(_return_to_arcade)
 	sum_btns.add_child(_sum_arcade_btn)
 
-	_sum_return_btn = _styled_btn("Quay lại phiêu lưu", Color(0.16, 0.64, 0.34, 1), Vector2(210, 50))
+	_sum_return_btn = _styled_btn("Quay lại phiêu lưu", Color(0.16, 0.64, 0.34, 1), Vector2(186, 46))
 	_sum_return_btn.pressed.connect(_return_to_world)
 	sum_btns.add_child(_sum_return_btn)
+
+
+func _apply_responsive() -> void:
+	if _margin_wrap == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var compact := vp.x < 680.0 or vp.y < 540.0
+	var pad_h := 8 if compact else 28
+	var pad_v := 8 if compact else 22
+	_margin_wrap.add_theme_constant_override("margin_left", pad_h)
+	_margin_wrap.add_theme_constant_override("margin_right", pad_h)
+	_margin_wrap.add_theme_constant_override("margin_top", pad_v)
+	_margin_wrap.add_theme_constant_override("margin_bottom", pad_v)
+	if _shell_sb != null:
+		_shell_sb.content_margin_left = 12 if compact else 20
+		_shell_sb.content_margin_right = 12 if compact else 20
+		_shell_sb.content_margin_top = 10 if compact else 16
+		_shell_sb.content_margin_bottom = 10 if compact else 16
+	_arcade_grid.columns = 1 if vp.x < 640.0 else 2
+	if _fb_box != null:
+		_fb_box.vertical = vp.x < 640.0
+	_title_lbl.add_theme_font_size_override("font_size", 18 if compact else 24)
+	_intro_heading.add_theme_font_size_override("font_size", 20 if compact else 26)
+	_intro_obj_lbl.add_theme_font_size_override("font_size", 15 if compact else 19)
+	_intro_instr_lbl.add_theme_font_size_override("font_size", 14 if compact else 18)
+	for b: Button in [_arcade_back_btn, _bgm_toggle_btn, _close_btn]:
+		if b != null:
+			b.custom_minimum_size.y = 34.0 if compact else 40.0
+			b.add_theme_font_size_override("font_size", 12 if compact else 15)
 
 
 func _styled_btn(text_val: String, bg: Color, min_sz: Vector2) -> Button:

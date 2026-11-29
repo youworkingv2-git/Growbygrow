@@ -13,6 +13,8 @@ var _nickname_edited_by_user: bool = false
 
 @onready var root_margin: MarginContainer = $RootMargin
 @onready var back_btn: Button = $RootMargin/Scroll/VBox/HeaderRow/BackBtn
+@onready var header_title: Label = $RootMargin/Scroll/VBox/HeaderRow/Title
+@onready var header_spacer: Control = $RootMargin/Scroll/VBox/HeaderRow/Spacer
 @onready var boy_card: PanelContainer = $RootMargin/Scroll/VBox/CardsRow/BoyCard
 @onready var girl_card: PanelContainer = $RootMargin/Scroll/VBox/CardsRow/GirlCard
 @onready var boy_select_btn: Button = $RootMargin/Scroll/VBox/CardsRow/BoyCard/Margin/VBox/SelectBoyBtn
@@ -136,10 +138,17 @@ func _on_breakpoint_changed(_bp: String, _size: Vector2) -> void:
 
 
 func _apply_responsive_layout() -> void:
-	ResponsiveHelper.apply_safe_margin_to_container(root_margin, get_viewport(), 18)
 	var vp := get_viewport().get_visible_rect().size
 	var is_portrait := vp.y > vp.x or SceneRouter.current_breakpoint == SceneRouter.Breakpoint.MOBILE_PORTRAIT
-	cards_row.vertical = vp.x < 720.0 or is_portrait
+	var compact := vp.x < 700.0 or vp.y < 560.0
+	ResponsiveHelper.apply_safe_margin_to_container(root_margin, get_viewport(), 10 if compact else 18)
+	header_spacer.visible = vp.x >= 640.0
+	header_title.add_theme_font_size_override("font_size", 18 if compact else 26)
+	back_btn.custom_minimum_size = Vector2(92 if compact else 120, 38 if compact else 42)
+	cards_row.vertical = vp.x < 700.0 or is_portrait
+	var card_min_w := 0.0 if cards_row.vertical else 260.0
+	boy_card.custom_minimum_size = Vector2(card_min_w, 200.0 if compact else 240.0)
+	girl_card.custom_minimum_size = Vector2(card_min_w, 200.0 if compact else 240.0)
 	var compact_h := vp.y < 540.0
-	boy_preview.custom_minimum_size = Vector2(120, 140) if compact_h else (Vector2(180, 210) if is_portrait else Vector2(160, 190))
-	girl_preview.custom_minimum_size = Vector2(120, 140) if compact_h else (Vector2(180, 210) if is_portrait else Vector2(160, 190))
+	boy_preview.custom_minimum_size = Vector2(120, 130) if compact_h else (Vector2(150, 165) if is_portrait else Vector2(160, 190))
+	girl_preview.custom_minimum_size = Vector2(120, 130) if compact_h else (Vector2(150, 165) if is_portrait else Vector2(160, 190))

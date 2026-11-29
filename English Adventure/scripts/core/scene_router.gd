@@ -40,20 +40,31 @@ func _update_breakpoint() -> void:
 	_updating_breakpoint = true
 	var win_size := Vector2(DisplayServer.window_get_size())
 	var root_win := get_tree().root
+	var disp_scale := maxf(1.0, DisplayServer.screen_get_scale())
+	var logical_w := win_size.x / disp_scale if win_size.x > 0.0 else 1280.0
+	var logical_h := win_size.y / disp_scale if win_size.y > 0.0 else 720.0
+	var is_mobile_ua := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+
 	if root_win != null and win_size.x > 0.0 and win_size.y > 0.0:
-		var target_scale := 2.0 if win_size.y > win_size.x else 1.0
+		var target_scale := 1.0
+		if win_size.y > win_size.x:
+			# Portrait mobile: map ~480 virtual width so text & touch targets stay crisp and readable
+			target_scale = 2.75 if logical_w < 360.0 else 2.60
+		elif logical_h < 540.0 or (is_mobile_ua and logical_w < 1024.0):
+			# Landscape phone: enlarge UI ~40% so buttons & HUD aren't microscopic at 720p virtual height
+			target_scale = 1.40
+		elif logical_w < 960.0:
+			target_scale = 1.25
 		if absf(root_win.content_scale_factor - target_scale) > 0.05:
 			root_win.content_scale_factor = target_scale
 
 	var vp_size := get_viewport().get_visible_rect().size
-	var ref_w := minf(vp_size.x, win_size.x) if win_size.x > 0.0 else vp_size.x
-	var ref_h := minf(vp_size.y, win_size.y) if win_size.y > 0.0 else vp_size.y
 	var next_bp: Breakpoint = Breakpoint.DESKTOP
-	if win_size.y > win_size.x or vp_size.y > vp_size.x or (ref_w < 768.0 and ref_h > ref_w):
+	if win_size.y > win_size.x or vp_size.y > vp_size.x:
 		next_bp = Breakpoint.MOBILE_PORTRAIT
-	elif ref_h < 540.0 and ref_w >= ref_h:
+	elif logical_h < 540.0 or (is_mobile_ua and logical_w < 1024.0):
 		next_bp = Breakpoint.MOBILE_LANDSCAPE
-	elif ref_w < 1150.0:
+	elif vp_size.x < 1100.0:
 		next_bp = Breakpoint.TABLET
 	else:
 		next_bp = Breakpoint.DESKTOP
