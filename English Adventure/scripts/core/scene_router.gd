@@ -47,12 +47,19 @@ func _update_breakpoint() -> void:
 
 	if root_win != null and win_size.x > 0.0 and win_size.y > 0.0:
 		var target_scale := 1.0
+		var base_scale := minf(win_size.x / 1280.0, win_size.y / 720.0)
+		if base_scale <= 0.001:
+			base_scale = 1.0
 		if win_size.y > win_size.x:
-			# Portrait mobile: target ~430 virtual width regardless of DPR (1x / 2x / 3x)
-			target_scale = clampf(win_size.x / 430.0, 1.0, 3.2)
+			# In canvas_items + expand portrait, vp_width = 1280 / content_scale_factor regardless of DPR.
+			# Phone portrait targets 480px virtual width; tablet portrait targets 760px virtual width.
+			var target_vw := 760.0 if logical_w >= 640.0 else 480.0
+			target_scale = clampf(1280.0 / target_vw, 1.0, 3.0)
 		elif logical_h < 540.0 or (is_mobile_ua and logical_w < 1024.0):
-			# Landscape phone: target ~480 virtual height while preserving >=740 virtual width
-			target_scale = clampf(minf(win_size.y / 480.0, win_size.x / 740.0), 1.0, 2.8)
+			# Landscape phone: target ~480 virtual height while keeping virtual width >= 760px
+			var scale_for_h := (win_size.y / 480.0) / base_scale
+			var max_scale_for_w := (win_size.x / 760.0) / base_scale
+			target_scale = clampf(minf(scale_for_h, max_scale_for_w), 1.0, 2.5)
 		elif logical_w < 960.0 and win_size.x >= 960.0:
 			target_scale = 1.25
 		if absf(root_win.content_scale_factor - target_scale) > 0.05:

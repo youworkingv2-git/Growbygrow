@@ -12,6 +12,7 @@ var _drag_girl: bool = false
 var _nickname_edited_by_user: bool = false
 
 @onready var root_margin: MarginContainer = $RootMargin
+@onready var root_scroll: ScrollContainer = $RootMargin/Scroll
 @onready var back_btn: Button = $RootMargin/Scroll/VBox/HeaderRow/BackBtn
 @onready var header_title: Label = $RootMargin/Scroll/VBox/HeaderRow/Title
 @onready var header_spacer: Control = $RootMargin/Scroll/VBox/HeaderRow/Spacer
@@ -59,6 +60,8 @@ func _ready() -> void:
 	_select_character(GameStateManager.selected_character)
 	nickname_input.text = "Leo" if _selected_gender == "boy" else "Mia"
 	_nickname_edited_by_user = false
+	if root_scroll != null:
+		root_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_apply_responsive_layout()
 
 
@@ -149,6 +152,7 @@ func _apply_responsive_layout() -> void:
 	header_title.add_theme_font_size_override("font_size", 17 if compact else 26)
 	back_btn.custom_minimum_size = Vector2(88 if compact else 120, 38 if compact else 42)
 	cards_row.vertical = vp.x < 700.0 or is_portrait
+	cards_row.add_theme_constant_override("separation", 12 if compact else 22)
 	var card_min_w := 0.0 if cards_row.vertical else 260.0
 	boy_card.custom_minimum_size = Vector2(card_min_w, 190.0 if compact else 240.0)
 	girl_card.custom_minimum_size = Vector2(card_min_w, 190.0 if compact else 240.0)
