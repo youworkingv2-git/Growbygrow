@@ -60,6 +60,7 @@ text = "Đóng"
 [node name="Scroll" type="ScrollContainer" parent="Center/Card/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="Form" type="VBoxContainer" parent="Center/Card/Margin/VBox/Scroll"]
 layout_mode = 2
@@ -207,10 +208,11 @@ text = "Toàn màn hình"
 layout_mode = 2
 text = "Giảm hiệu ứng chuyển động"
 
-[node name="Footer" type="HBoxContainer" parent="Center/Card/Margin/VBox"]
+[node name="Footer" type="HFlowContainer" parent="Center/Card/Margin/VBox"]
 layout_mode = 2
 alignment = 2
-theme_override_constants/separation = 12
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
 
 [node name="MainMenuBtn" type="Button" parent="Center/Card/Margin/VBox/Footer"]
 custom_minimum_size = Vector2(160, 44)

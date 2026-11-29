@@ -385,11 +385,12 @@ func _render_phonics_tab() -> void:
 			var w0 := LearningEngine.vocabulary_manager.get_word(str(anchor_ids_arr[0]))
 			first_anchor_word = str(w0.get("word", ""))
 
-		var audio_row := HBoxContainer.new()
-		audio_row.add_theme_constant_override("separation", 10)
+		var audio_row := HFlowContainer.new()
+		audio_row.add_theme_constant_override("h_separation", 8)
+		audio_row.add_theme_constant_override("v_separation", 8)
 		var tts_name_btn := Button.new()
 		tts_name_btn.text = "Nghe tên chữ (%s)" % up
-		tts_name_btn.custom_minimum_size = Vector2(170, 38)
+		tts_name_btn.custom_minimum_size = Vector2(150, 38)
 		tts_name_btn.focus_mode = Control.FOCUS_NONE
 		UIDesignSystem.apply_button_variant(tts_name_btn, "primary")
 		tts_name_btn.pressed.connect(func() -> void:
@@ -401,7 +402,7 @@ func _render_phonics_tab() -> void:
 		if not first_anchor_word.is_empty():
 			var tts_sound_btn := Button.new()
 			tts_sound_btn.text = "Nghe âm qua từ '%s'" % first_anchor_word
-			tts_sound_btn.custom_minimum_size = Vector2(210, 38)
+			tts_sound_btn.custom_minimum_size = Vector2(175, 38)
 			tts_sound_btn.focus_mode = Control.FOCUS_NONE
 			UIDesignSystem.apply_button_variant(tts_sound_btn, "confirm")
 			tts_sound_btn.pressed.connect(func() -> void:
@@ -415,7 +416,7 @@ func _render_phonics_tab() -> void:
 
 		# Anchor word illustrations
 		var anchor_row := GridContainer.new()
-		anchor_row.columns = 2
+		anchor_row.columns = 2 if get_viewport().get_visible_rect().size.x >= 600.0 else 1
 		anchor_row.add_theme_constant_override("h_separation", 10)
 		anchor_row.add_theme_constant_override("v_separation", 8)
 		for wid_var in anchor_ids_arr:
@@ -434,7 +435,7 @@ func _render_phonics_tab() -> void:
 				hb.add_child(tex_rect)
 				var w_en := str(w.get("word", ""))
 				var chip_lbl := _make_label("%s (%s)\n%s" % [w_en, LearningEngine.vocabulary_manager.get_ipa_for_accent(w), str(w.get("meaning_vi", ""))], 13)
-				chip_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+				chip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				hb.add_child(chip_lbl)
 				var w_btn := Button.new()
 				w_btn.text = "Nghe"
@@ -521,8 +522,9 @@ func _render_vocab_tab() -> void:
 	]
 
 	# Level / Mode filter row
-	var lvl_row := HBoxContainer.new()
-	lvl_row.add_theme_constant_override("separation", 8)
+	var lvl_row := HFlowContainer.new()
+	lvl_row.add_theme_constant_override("h_separation", 8)
+	lvl_row.add_theme_constant_override("v_separation", 6)
 	var modes := [
 		{ "id": "all", "label": "Tất cả từ vựng" },
 		{ "id": "Pre-A1", "label": "Pre-A1 (Cơ bản)" },
@@ -609,11 +611,14 @@ func _render_vocab_tab() -> void:
 		var word_en := str(w.get("word", ""))
 		var status := str(w.get("learning_status", "new"))
 		var card := _make_card()
+		var compact_card := get_viewport().get_visible_rect().size.x < 620.0
+		var outer_vbox := VBoxContainer.new()
+		outer_vbox.add_theme_constant_override("separation", 8)
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
+		row.add_theme_constant_override("separation", 10)
 
 		var img := TextureRect.new()
-		img.custom_minimum_size = Vector2(60, 60)
+		img.custom_minimum_size = Vector2(52 if compact_card else 60, 52 if compact_card else 60)
 		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		var img_path := str(w.get("image_path", ""))
@@ -631,42 +636,52 @@ func _render_vocab_tab() -> void:
 			syl_txt,
 			str(w.get("meaning_vi", "")),
 			status.to_upper()
-		], 15, UIDesignSystem.TEXT_GOLD))
+		], 14 if compact_card else 15, UIDesignSystem.TEXT_GOLD))
 		col.add_child(_make_label("Ví dụ: %s (%s)" % [
 			str(w.get("example_sentence", "")),
 			str(w.get("example_translation", ""))
-		], 13, UIDesignSystem.TEXT_MUTED))
+		], 12 if compact_card else 13, UIDesignSystem.TEXT_MUTED))
 		row.add_child(col)
+
+		var btn_target: Container = HFlowContainer.new() if compact_card else row
+		if compact_card:
+			(btn_target as HFlowContainer).add_theme_constant_override("h_separation", 6)
+			(btn_target as HFlowContainer).add_theme_constant_override("v_separation", 6)
 
 		var listen_btn := Button.new()
 		listen_btn.text = "Nghe"
-		listen_btn.custom_minimum_size = Vector2(64, 40)
+		listen_btn.custom_minimum_size = Vector2(64, 38)
 		UIDesignSystem.apply_button_variant(listen_btn, "secondary")
 		listen_btn.pressed.connect(func() -> void: LearningEngine.vocabulary_manager.play_word(w, false))
-		row.add_child(listen_btn)
+		btn_target.add_child(listen_btn)
 
 		var slow_btn := Button.new()
 		slow_btn.text = "Chậm"
-		slow_btn.custom_minimum_size = Vector2(64, 40)
+		slow_btn.custom_minimum_size = Vector2(64, 38)
 		UIDesignSystem.apply_button_variant(slow_btn, "secondary")
 		slow_btn.pressed.connect(func() -> void: LearningEngine.vocabulary_manager.play_word(w, true))
-		row.add_child(slow_btn)
+		btn_target.add_child(slow_btn)
 
 		var ex_btn := Button.new()
 		ex_btn.text = "Câu"
-		ex_btn.custom_minimum_size = Vector2(58, 40)
+		ex_btn.custom_minimum_size = Vector2(58, 38)
 		UIDesignSystem.apply_button_variant(ex_btn, "secondary")
 		ex_btn.pressed.connect(func() -> void: LearningEngine.vocabulary_manager.play_example(w))
-		row.add_child(ex_btn)
+		btn_target.add_child(ex_btn)
 
 		var prac_btn := Button.new()
 		prac_btn.text = "Luyện"
-		prac_btn.custom_minimum_size = Vector2(76, 40)
+		prac_btn.custom_minimum_size = Vector2(76, 38)
 		UIDesignSystem.apply_button_variant(prac_btn, "confirm")
 		prac_btn.pressed.connect(func() -> void: _start_single_word_practice(wid))
-		row.add_child(prac_btn)
+		btn_target.add_child(prac_btn)
 
-		card.add_child(row)
+		if compact_card:
+			outer_vbox.add_child(row)
+			outer_vbox.add_child(btn_target)
+			card.add_child(outer_vbox)
+		else:
+			card.add_child(row)
 		content_vbox.add_child(card)
 
 
@@ -1076,8 +1091,9 @@ func _build_activity_input_ui(q: Dictionary, skill: String, atype: String) -> vo
 		var built_lbl := _make_label("Đang ghép: " + ("".join(PackedStringArray(_runner_assembled_tokens)) if is_letters else " ".join(PackedStringArray(_runner_assembled_tokens))), 18, UIDesignSystem.TEXT_GOLD)
 		content_vbox.add_child(built_lbl)
 
-		var tiles_row := HBoxContainer.new()
-		tiles_row.add_theme_constant_override("separation", 8)
+		var tiles_row := HFlowContainer.new()
+		tiles_row.add_theme_constant_override("h_separation", 8)
+		tiles_row.add_theme_constant_override("v_separation", 8)
 		for tk_var in pool_arr:
 			var tk := str(tk_var)
 			var tb := Button.new()
@@ -1118,8 +1134,9 @@ func _build_activity_input_ui(q: Dictionary, skill: String, atype: String) -> vo
 		_runner_text_input.placeholder_text = "Nhập câu (ví dụ: I like milk.)"
 		_runner_text_input.custom_minimum_size = Vector2(0, 44)
 		content_vbox.add_child(_runner_text_input)
-		var chips_row := HBoxContainer.new()
-		chips_row.add_theme_constant_override("separation", 8)
+		var chips_row := HFlowContainer.new()
+		chips_row.add_theme_constant_override("h_separation", 8)
+		chips_row.add_theme_constant_override("v_separation", 8)
 		for ch_var in q.get("starter_chips", []):
 			var ch := str(ch_var)
 			var cb := Button.new()
@@ -1145,8 +1162,9 @@ func _build_activity_input_ui(q: Dictionary, skill: String, atype: String) -> vo
 
 	if atype == "fill_missing_letter" or atype == "fill_word_in_sentence":
 		var list_key := "letter_choices" if atype == "fill_missing_letter" else "word_choices"
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 10)
+		row.add_theme_constant_override("v_separation", 8)
 		for ch_var in q.get(list_key, []):
 			var val := str(ch_var)
 			var btn := Button.new()
@@ -1159,9 +1177,12 @@ func _build_activity_input_ui(q: Dictionary, skill: String, atype: String) -> vo
 		return
 
 	# Standard Multiple-Choice Options (with image support if word_id present on option)
-	var opts_row := HBoxContainer.new()
-	opts_row.add_theme_constant_override("separation", 10)
-	for opt_var in q.get("options", []):
+	var opts_arr: Array = q.get("options", [])
+	var opts_row := GridContainer.new()
+	opts_row.columns = 2 if (get_viewport().get_visible_rect().size.x < 640.0 and opts_arr.size() >= 2) else maxi(1, opts_arr.size())
+	opts_row.add_theme_constant_override("h_separation", 10)
+	opts_row.add_theme_constant_override("v_separation", 10)
+	for opt_var in opts_arr:
 		if typeof(opt_var) != TYPE_DICTIONARY:
 			continue
 		var opt: Dictionary = opt_var

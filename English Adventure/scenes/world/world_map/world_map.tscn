@@ -150,6 +150,7 @@ text = "Trạng thái: Đã mở khóa"
 [node name="Scroll" type="ScrollContainer" parent="MainMargin/MainVBox/BodySplit/InfoPanel/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="Details" type="VBoxContainer" parent="MainMargin/MainVBox/BodySplit/InfoPanel/Margin/VBox/Scroll"]
 layout_mode = 2

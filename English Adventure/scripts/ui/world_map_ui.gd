@@ -295,6 +295,7 @@ func _apply_responsive() -> void:
 	body_split.add_theme_constant_override("separation", 8 if compact else 14)
 
 	if compact:
+		header_title.text = "BẢN ĐỒ ĐẢO" if vp.x < 560.0 else "BẢN ĐỒ ĐẢO BẢNG CHỮ CÁI"
 		header_title.add_theme_font_size_override("font_size", 14)
 		main_menu_btn.text = "Menu"
 		main_menu_btn.custom_minimum_size = Vector2(72, 34)
@@ -302,6 +303,7 @@ func _apply_responsive() -> void:
 		back_btn.text = "< Khám phá"
 		back_btn.custom_minimum_size = Vector2(96, 34)
 	else:
+		header_title.text = "BẢN ĐỒ ĐẢO BẢNG CHỮ CÁI"
 		header_title.add_theme_font_size_override("font_size", 22)
 		main_menu_btn.text = "Menu Chính"
 		main_menu_btn.custom_minimum_size = Vector2(118, 42)

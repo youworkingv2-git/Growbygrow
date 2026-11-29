@@ -142,13 +142,21 @@ func _apply_responsive_layout() -> void:
 	var is_portrait := vp.y > vp.x or SceneRouter.current_breakpoint == SceneRouter.Breakpoint.MOBILE_PORTRAIT
 	var compact := vp.x < 700.0 or vp.y < 560.0
 	ResponsiveHelper.apply_safe_margin_to_container(root_margin, get_viewport(), 10 if compact else 18)
+	if is_portrait:
+		var cur_bottom := root_margin.get_theme_constant("margin_bottom")
+		root_margin.add_theme_constant_override("margin_bottom", maxi(cur_bottom, 26))
 	header_spacer.visible = vp.x >= 640.0
-	header_title.add_theme_font_size_override("font_size", 18 if compact else 26)
-	back_btn.custom_minimum_size = Vector2(92 if compact else 120, 38 if compact else 42)
+	header_title.add_theme_font_size_override("font_size", 17 if compact else 26)
+	back_btn.custom_minimum_size = Vector2(88 if compact else 120, 38 if compact else 42)
 	cards_row.vertical = vp.x < 700.0 or is_portrait
 	var card_min_w := 0.0 if cards_row.vertical else 260.0
-	boy_card.custom_minimum_size = Vector2(card_min_w, 200.0 if compact else 240.0)
-	girl_card.custom_minimum_size = Vector2(card_min_w, 200.0 if compact else 240.0)
+	boy_card.custom_minimum_size = Vector2(card_min_w, 190.0 if compact else 240.0)
+	girl_card.custom_minimum_size = Vector2(card_min_w, 190.0 if compact else 240.0)
 	var compact_h := vp.y < 540.0
-	boy_preview.custom_minimum_size = Vector2(120, 130) if compact_h else (Vector2(150, 165) if is_portrait else Vector2(160, 190))
-	girl_preview.custom_minimum_size = Vector2(120, 130) if compact_h else (Vector2(150, 165) if is_portrait else Vector2(160, 190))
+	boy_preview.custom_minimum_size = Vector2(120, 125) if compact_h else (Vector2(140, 150) if is_portrait else Vector2(160, 190))
+	girl_preview.custom_minimum_size = Vector2(120, 125) if compact_h else (Vector2(140, 150) if is_portrait else Vector2(160, 190))
+	var narrow := vp.x < 520.0
+	nickname_input.custom_minimum_size = Vector2(clampf(vp.x - 230.0, 125.0, 200.0), 40) if narrow else Vector2(210, 42)
+	random_name_btn.custom_minimum_size = Vector2(96 if narrow else 124, 40 if narrow else 42)
+	confirm_btn.custom_minimum_size = Vector2(minf(280.0, vp.x - 56.0), 46 if compact else 52)
+	selected_info_label.add_theme_font_size_override("font_size", 13 if narrow else 15)

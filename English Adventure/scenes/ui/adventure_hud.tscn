@@ -478,6 +478,7 @@ text = "Buddy"
 [node name="Scroll" type="ScrollContainer" parent="DialogueBox/Margin/HBox/TextCol"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="Lines" type="VBoxContainer" parent="DialogueBox/Margin/HBox/TextCol/Scroll"]
 layout_mode = 2
@@ -554,6 +555,7 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.8, 0.2, 1)
 text = "Phần thưởng: +50 EXP | +25 Gold"
+autowrap_mode = 3
 
 [node name="Buttons" type="HBoxContainer" parent="QuestIntroPopup/Margin/VBox"]
 layout_mode = 2
@@ -770,6 +772,7 @@ text = "Đóng"
 [node name="Scroll" type="ScrollContainer" parent="QuestLogModal/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="List" type="VBoxContainer" parent="QuestLogModal/Margin/VBox/Scroll"]
 layout_mode = 2
@@ -819,6 +822,7 @@ text = "Đóng"
 [node name="Scroll" type="ScrollContainer" parent="BagModal/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="List" type="VBoxContainer" parent="BagModal/Margin/VBox/Scroll"]
 layout_mode = 2

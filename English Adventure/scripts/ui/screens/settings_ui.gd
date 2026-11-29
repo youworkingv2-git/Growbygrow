@@ -13,7 +13,7 @@ signal main_menu_requested()
 @onready var close_btn: Button = $Center/Card/Margin/VBox/Header/CloseBtn
 
 @onready var form_vbox: VBoxContainer = $Center/Card/Margin/VBox/Scroll/Form
-@onready var footer_hbox: HBoxContainer = $Center/Card/Margin/VBox/Footer
+@onready var footer_hbox: HFlowContainer = $Center/Card/Margin/VBox/Footer
 
 @onready var music_label: Label = $Center/Card/Margin/VBox/Scroll/Form/MusicRow/Label
 @onready var music_slider: HSlider = $Center/Card/Margin/VBox/Scroll/Form/MusicRow/Slider

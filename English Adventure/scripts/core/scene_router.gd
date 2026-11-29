@@ -48,12 +48,12 @@ func _update_breakpoint() -> void:
 	if root_win != null and win_size.x > 0.0 and win_size.y > 0.0:
 		var target_scale := 1.0
 		if win_size.y > win_size.x:
-			# Portrait mobile: map ~480 virtual width so text & touch targets stay crisp and readable
-			target_scale = 2.75 if logical_w < 360.0 else 2.60
+			# Portrait mobile: target ~430 virtual width regardless of DPR (1x / 2x / 3x)
+			target_scale = clampf(win_size.x / 430.0, 1.0, 3.2)
 		elif logical_h < 540.0 or (is_mobile_ua and logical_w < 1024.0):
-			# Landscape phone: enlarge UI ~40% so buttons & HUD aren't microscopic at 720p virtual height
-			target_scale = 1.40
-		elif logical_w < 960.0:
+			# Landscape phone: target ~480 virtual height while preserving >=740 virtual width
+			target_scale = clampf(minf(win_size.y / 480.0, win_size.x / 740.0), 1.0, 2.8)
+		elif logical_w < 960.0 and win_size.x >= 960.0:
 			target_scale = 1.25
 		if absf(root_win.content_scale_factor - target_scale) > 0.05:
 			root_win.content_scale_factor = target_scale

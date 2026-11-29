@@ -87,6 +87,7 @@ text = "Tiến độ"
 [node name="ContentScroll" type="ScrollContainer" parent="Margin/RootVBox"]
 layout_mode = 2
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
 
 [node name="ContentVBox" type="VBoxContainer" parent="Margin/RootVBox/ContentScroll"]
 layout_mode = 2
