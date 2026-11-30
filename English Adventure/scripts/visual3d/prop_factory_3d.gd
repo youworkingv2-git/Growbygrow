@@ -585,7 +585,7 @@ static func build_village_cottage(
 			owl_lbl.outline_size = 6
 			owl_lbl.modulate = Color("#FFEAB8")
 			owl_lbl.outline_modulate = Color("#2A1A10")
-			owl_lbl.position = Vector3(0, 2.98, 2.12)
+			owl_lbl.position = Vector3(0, 3.28, 2.12)
 			house.add_child(owl_lbl)
 		"garden_cottage":
 			# Coral-Red Roof Garden Cottage with Climbing Roof Ivy, Side Wing & Flower Garden
@@ -640,6 +640,7 @@ static func build_village_cottage(
 	house_occ_col.position = Vector3(0, 2.6, 0)
 	house_occ_body.add_child(house_occ_col)
 	house.add_child(house_occ_body)
+	StylizedMeshKit.batch_static_meshes(house)
 	return house
 
 
@@ -775,6 +776,7 @@ static func build_fountain() -> Node3D:
 	col.position = Vector3(0, 0.8, 0)
 	body.add_child(col)
 	f.add_child(body)
+	StylizedMeshKit.batch_static_meshes(f)
 	return f
 
 
@@ -831,6 +833,7 @@ static func build_lamppost() -> Node3D:
 	occ_col.position = Vector3(0.20, 1.35, 0)
 	occ_body.add_child(occ_col)
 	lamp.add_child(occ_body)
+	StylizedMeshKit.batch_static_meshes(lamp)
 	return lamp
 
 
@@ -865,6 +868,7 @@ static func build_wooden_bench() -> Node3D:
 	b_col.position = Vector3(0, 0.48, 0)
 	b_col_body.add_child(b_col)
 	b.add_child(b_col_body)
+	StylizedMeshKit.batch_static_meshes(b)
 	return b
 
 
@@ -883,6 +887,7 @@ static func build_academy_lectern() -> Node3D:
 	_mesh_part(lec, "PageR", _box(Vector3(0.27, 0.05, 0.36)), page, Vector3(0.15, 1.03, 0.01), Vector3(24, 0, 6))
 	_mesh_part(lec, "BookBookmark", _box(Vector3(0.06, 0.06, 0.44)), gold, Vector3(0, 1.03, 0.01), Vector3(24, 0, 0))
 	_mesh_part(lec, "MagicSpark", _sph(0.06), rune, Vector3(0, 1.24, 0.05), Vector3.ZERO, Vector3.ONE, 0.0, false)
+	StylizedMeshKit.batch_static_meshes(lec)
 	return lec
 
 
@@ -899,6 +904,7 @@ static func build_supply_crates() -> Node3D:
 	_mesh_part(grp, "Barrel", _cyl(0.26, 0.28, 0.78, 12), barrel, Vector3(0.36, 0.39, 0.14))
 	_mesh_part(grp, "BarrelBandTop", _torus(0.25, 0.28), iron, Vector3(0.36, 0.62, 0.14))
 	_mesh_part(grp, "BarrelBandLow", _torus(0.26, 0.29), iron, Vector3(0.36, 0.18, 0.14))
+	StylizedMeshKit.batch_static_meshes(grp)
 	return grp
 
 
@@ -936,6 +942,7 @@ static func build_gateway_arch() -> Node3D:
 		col.position = Vector3(sx, 1.8, 0)
 		body.add_child(col)
 	arch.add_child(body)
+	StylizedMeshKit.batch_static_meshes(arch)
 	return arch
 
 
@@ -977,6 +984,7 @@ static func build_round_watchtower() -> Node3D:
 	col.position = Vector3(0, 1.6, 0)
 	body.add_child(col)
 	tw.add_child(body)
+	StylizedMeshKit.batch_static_meshes(tw)
 	return tw
 
 
@@ -1017,6 +1025,7 @@ static func build_wooden_cart() -> Node3D:
 	col.position = Vector3(0, 0.7, 0)
 	body.add_child(col)
 	cart.add_child(body)
+	StylizedMeshKit.batch_static_meshes(cart)
 	return cart
 
 
@@ -1049,6 +1058,7 @@ static func build_stone_well() -> Node3D:
 	col.position = Vector3(0, 0.9, 0)
 	body.add_child(col)
 	well.add_child(body)
+	StylizedMeshKit.batch_static_meshes(well)
 	return well
 
 
@@ -1080,6 +1090,7 @@ static func build_notice_board() -> Node3D:
 	col.position = Vector3(0, 1.0, 0)
 	body.add_child(col)
 	nb.add_child(body)
+	StylizedMeshKit.batch_static_meshes(nb)
 	return nb
 
 
@@ -1112,6 +1123,7 @@ static func build_ornate_fence_panel(length: float = 2.6) -> Node3D:
 		var bx := lerpf(-length * 0.5 + 0.35, length * 0.5 - 0.35, float(b) / float(maxi(1, bays - 1)))
 		_mesh_part(fp, "LatticeA_%d" % b, _box(Vector3(0.06, 0.64, 0.06)), dark_wood, Vector3(bx, 0.50, 0), Vector3(0, 0, 38))
 		_mesh_part(fp, "LatticeB_%d" % b, _box(Vector3(0.06, 0.64, 0.06)), dark_wood, Vector3(bx, 0.50, 0), Vector3(0, 0, -38))
+	StylizedMeshKit.batch_static_meshes(fp)
 	return fp
 
 
@@ -1127,6 +1139,7 @@ static func build_glowing_mushroom_cluster(color: Color = Color("#5AE8C8")) -> N
 		var p: Vector3 = spots[i]
 		_mesh_part(mc, "Stem_%d" % i, _cyl(0.04 * s, 0.06 * s, 0.22 * s, 7), stem, p + Vector3(0, 0.11 * s, 0), Vector3.ZERO, Vector3.ONE, 0.0, false)
 		_mesh_part(mc, "Cap_%d" % i, _sph(0.13 * s, 0.16 * s, 6, 8), cap, p + Vector3(0, 0.23 * s, 0), Vector3.ZERO, Vector3.ONE, 0.0, false)
+	StylizedMeshKit.batch_static_meshes(mc)
 	return mc
 
 

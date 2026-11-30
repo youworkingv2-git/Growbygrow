@@ -690,3 +690,128 @@ static func _add_quad_uv(
 	st.set_uv(uv0); st.add_vertex(p0)
 	st.set_uv(uv2); st.add_vertex(p2)
 	st.set_uv(uv3); st.add_vertex(p3)
+
+
+static func batch_static_meshes(root: Node3D, skip_node_names: Array[String] = []) -> int:
+	if root == null:
+		return 0
+	var groups: Dictionary = {} # key -> { "mat": Material, "shadow": int, "items": Array[Dictionary] }
+	var to_remove: Array[MeshInstance3D] = []
+
+	var stack: Array[Dictionary] = []
+	for c in root.get_children():
+		stack.append({ "node": c, "xf": Transform3D.IDENTITY })
+
+	while not stack.is_empty():
+		var entry: Dictionary = stack.pop_back()
+		var n: Node = entry["node"] as Node
+		var parent_xf: Transform3D = entry["xf"]
+		var cur_name := str(n.name)
+		if skip_node_names.has(cur_name):
+			continue
+		if cur_name.contains("Pivot") or cur_name.contains("Water") or cur_name.contains("Jet") or cur_name.contains("Smoke") or cur_name.contains("Particles"):
+			continue
+		var cur_xf := parent_xf
+		if n is Node3D:
+			cur_xf = parent_xf * (n as Node3D).transform
+
+		for c in n.get_children():
+			stack.append({ "node": c, "xf": cur_xf })
+
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			if not mi.visible or mi.mesh == null or mi.get_child_count() > 0:
+				continue
+			if mi.visibility_range_end > 0.0:
+				continue
+			var mat := mi.material_override
+			if mat == null and mi.mesh.get_surface_count() > 0:
+				mat = mi.get_surface_override_material(0)
+			if mat == null and mi.mesh.get_surface_count() > 0:
+				mat = mi.mesh.surface_get_material(0)
+			if not (mat is StandardMaterial3D):
+				continue
+			if mi.mesh.get_surface_count() != 1:
+				continue
+			var m_id := mat.get_instance_id()
+			var sh_mode := int(mi.cast_shadow)
+			var gkey := "%d|%d" % [m_id, sh_mode]
+			if not groups.has(gkey):
+				groups[gkey] = { "mat": mat, "shadow": sh_mode, "items": [] }
+			(groups[gkey]["items"] as Array).append({ "mi": mi, "xf": cur_xf })
+
+	var merged_count := 0
+	for gkey in groups.keys():
+		var grp: Dictionary = groups[gkey]
+		var items: Array = grp["items"]
+		if items.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var vert_total := 0
+		for it_var in items:
+			var it: Dictionary = it_var
+			var mi: MeshInstance3D = it["mi"] as MeshInstance3D
+			var rel_xf: Transform3D = it["xf"]
+			var arr: Array = mi.mesh.get_mesh_arrays() if mi.mesh is PrimitiveMesh else mi.mesh.surface_get_arrays(0)
+			if arr.is_empty():
+				continue
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			if verts.is_empty():
+				continue
+			var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+			var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+			var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+
+			var has_norms := norms.size() == verts.size()
+			var has_uvs := uvs.size() == verts.size()
+			var norm_basis := rel_xf.basis.inverse().transposed()
+			var flip_winding := rel_xf.basis.determinant() < 0.0
+
+			if not indices.is_empty():
+				var icnt := indices.size()
+				var idx_step := 0
+				while idx_step + 2 < icnt:
+					var i0 := indices[idx_step]
+					var i1 := indices[idx_step + (2 if flip_winding else 1)]
+					var i2 := indices[idx_step + (1 if flip_winding else 2)]
+					for vi in [i0, i1, i2]:
+						if has_norms:
+							st.set_normal((norm_basis * norms[vi]).normalized())
+						st.set_uv(uvs[vi] if has_uvs else Vector2.ZERO)
+						st.add_vertex(rel_xf * verts[vi])
+						vert_total += 1
+					idx_step += 3
+			else:
+				var vcnt := verts.size()
+				var v_step := 0
+				while v_step + 2 < vcnt:
+					var j0 := v_step
+					var j1 := v_step + (2 if flip_winding else 1)
+					var j2 := v_step + (1 if flip_winding else 2)
+					for vj in [j0, j1, j2]:
+						if has_norms:
+							st.set_normal((norm_basis * norms[vj]).normalized())
+						st.set_uv(uvs[vj] if has_uvs else Vector2.ZERO)
+						st.add_vertex(rel_xf * verts[vj])
+						vert_total += 1
+					v_step += 3
+			to_remove.append(mi)
+
+		if vert_total > 0:
+			var batch_mi := MeshInstance3D.new()
+			batch_mi.name = "BatchedStatic_%d" % merged_count
+			batch_mi.mesh = st.commit()
+			batch_mi.material_override = grp["mat"] as Material
+			batch_mi.cast_shadow = int(grp["shadow"]) as GeometryInstance3D.ShadowCastingSetting
+			root.add_child(batch_mi)
+			merged_count += 1
+
+	for mi in to_remove:
+		if is_instance_valid(mi):
+			if mi.get_parent() != null:
+				mi.get_parent().remove_child(mi)
+			mi.queue_free()
+
+	return merged_count
+

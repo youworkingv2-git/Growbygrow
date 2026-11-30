@@ -761,6 +761,11 @@ func _build_welcome_village() -> void:
 	]
 	_add_grass_field(decor, avoid_circles, avoid_rects, Rect2(Vector2(-17.4, -10.4), Vector2(34.8, 20.6)), 202611)
 
+	StylizedMeshKit.batch_static_meshes(bg_forest)
+	StylizedMeshKit.batch_static_meshes(terrain_decor)
+	StylizedMeshKit.batch_static_meshes(trails_root)
+	StylizedMeshKit.batch_static_meshes(decor)
+
 	# 11. Dynamic Ambient Life (Butterflies, Soaring & Roof-Perched Birds, Sunlit Falling Leaves, Drifting Sky Clouds)
 	var life := AmbientLife3D.new()
 	life.name = "AmbientLife3D"
