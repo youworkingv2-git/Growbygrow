@@ -50,7 +50,101 @@ func _ready() -> void:
 	EventBus.area_entered.emit(_area_id)
 	_play_buddy_area_greeting()
 	_check_auto_quest_offer_on_area_enter()
+	_apply_web_bisect_if_requested()
 	call_deferred("_log_render_diag")
+
+
+func _get_web_bisect_mode() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var search_str := str(JavaScriptBridge.eval("window.location.search || ''"))
+	var idx := search_str.find("bisect=")
+	if idx < 0:
+		return ""
+	var sub := search_str.substr(idx + 7)
+	var amp := sub.find("&")
+	return sub.substr(0, amp) if amp >= 0 else sub
+
+
+func _apply_web_bisect_if_requested() -> void:
+	var mode := _get_web_bisect_mode()
+	if mode.is_empty():
+		return
+	var sv := get_node_or_null("World3DLayer/World3DViewport/SubViewport") as SubViewport
+	if sv == null:
+		return
+	AppLogger.info("AreaExploration", "WEB_BISECT_MODE=" + mode)
+	match mode:
+		"no_grass":
+			var gf := sv.find_child("MeadowGrassField", true, false)
+			if gf != null:
+				gf.queue_free()
+		"no_particles":
+			var st: Array[Node] = [sv]
+			while not st.is_empty():
+				var n: Node = st.pop_back() as Node
+				for c in n.get_children():
+					st.append(c)
+				if n is CPUParticles3D:
+					n.queue_free()
+		"no_labels":
+			var st2: Array[Node] = [sv]
+			while not st2.is_empty():
+				var n2: Node = st2.pop_back() as Node
+				for c in n2.get_children():
+					st2.append(c)
+				if n2 is Sprite3D or n2 is Label3D:
+					n2.queue_free()
+		"no_fountain":
+			var ft := sv.find_child("VillageFountain3D", true, false)
+			if ft != null:
+				ft.queue_free()
+		"no_welcome":
+			for c in area_container.get_children():
+				c.queue_free()
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(24.0, 0.5, 24.0)
+			mi.mesh = bm
+			mi.position = Vector3(0, -0.25, 0)
+			area_container.add_child(mi)
+		"simple_env":
+			if world_env != null:
+				var e := Environment.new()
+				e.background_mode = Environment.BG_SKY
+				var s := Sky.new()
+				s.sky_material = ProceduralSkyMaterial.new()
+				e.sky = s
+				world_env.environment = e
+			if sun_light != null:
+				sun_light.shadow_enabled = false
+				sun_light.directional_shadow_blend_splits = false
+		"simple_cam":
+			var cam := Camera3D.new()
+			cam.fov = 48.0
+			cam.position = Vector3(0.0, 3.3, 11.2)
+			sv.add_child(cam)
+			cam.look_at(Vector3(0.0, 1.0, 0.0), Vector3.UP)
+			cam.current = true
+		"no_canvaslayer":
+			var layer_node := get_node_or_null("World3DLayer")
+			var svc := get_node_or_null("World3DLayer/World3DViewport") as SubViewportContainer
+			if svc != null and layer_node != null:
+				layer_node.remove_child(svc)
+				add_child(svc)
+		"bare_min":
+			for c in area_container.get_children():
+				c.queue_free()
+			var mi2 := MeshInstance3D.new()
+			var bm2 := BoxMesh.new()
+			bm2.size = Vector3(4.0, 2.0, 4.0)
+			mi2.mesh = bm2
+			area_container.add_child(mi2)
+			var cam2 := Camera3D.new()
+			cam2.position = Vector3(0.0, 3.3, 11.2)
+			sv.add_child(cam2)
+			cam2.look_at(Vector3.ZERO, Vector3.UP)
+			cam2.current = true
 
 
 func _log_render_diag() -> void:
@@ -59,21 +153,41 @@ func _log_render_diag() -> void:
 		return
 	var sv := get_node_or_null("World3DLayer/World3DViewport/SubViewport") as SubViewport
 	var cam := sv.get_camera_3d() if sv != null else null
+	var sv_obj := sv.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_OBJECTS_IN_FRAME) if sv != null else -1
+	var sv_dc := sv.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE, Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME) if sv != null else -1
 	var obj_cnt := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
 	var draw_cnt := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
-	var prim_cnt := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var nan_aabb := 0
+	var inf_xf := 0
+	var total_vi := 0
+	if sv != null:
+		var stack: Array[Node] = [sv]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back() as Node
+			for c in n.get_children():
+				stack.append(c)
+			if n is VisualInstance3D:
+				total_vi += 1
+				var vi := n as VisualInstance3D
+				var ab := vi.get_aabb()
+				if is_nan(ab.position.x) or is_nan(ab.position.y) or is_nan(ab.position.z) or is_nan(ab.size.x) or is_nan(ab.size.y) or is_nan(ab.size.z):
+					nan_aabb += 1
+				if not vi.global_transform.is_finite():
+					inf_xf += 1
 	AppLogger.info(
 		"AreaExploration",
-		"diag sv=%s cam=%s cur=%s pos=%s rs_obj=%d rs_dc=%d rs_prim=%d area_children=%d ent_children=%d" % [
+		"diag sv=%s cam=%s cur=%s pos=%s sv_obj=%d sv_dc=%d rs_obj=%d rs_dc=%d vi=%d nan_ab=%d inf_xf=%d" % [
 			str(sv.size) if sv != null else "null",
 			str(cam.name) if cam != null else "null",
 			str(cam.current) if cam != null else "false",
 			str(cam.global_position) if cam != null else "none",
+			sv_obj,
+			sv_dc,
 			obj_cnt,
 			draw_cnt,
-			prim_cnt,
-			area_container.get_child_count() if area_container != null else -1,
-			entities_3d.get_child_count() if entities_3d != null else -1
+			total_vi,
+			nan_aabb,
+			inf_xf
 		]
 	)
 
