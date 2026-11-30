@@ -276,7 +276,7 @@ func _add_grass_field(
 		var sc_y := rng.randf_range(0.68, 1.38)
 		var rot_y := rng.randf_range(0.0, TAU)
 		var basis := Basis(Vector3.UP, rot_y).scaled(Vector3(sc_xz, sc_y, sc_xz))
-		mm.set_instance_transform(placed, Transform3D(basis, Vector3(gx, 0.075, gz)))
+		mm.set_instance_transform(placed, Transform3D(basis, Vector3(gx, 0.015, gz)))
 		mm.set_instance_custom_data(placed, Color(rng.randf(), sc_y, rng.randf(), 1.0))
 		placed += 1
 
@@ -463,13 +463,13 @@ func _build_welcome_village() -> void:
 	_add_grass_mound(terrain_decor, Vector3(16.2, -0.20, 9.2), 6.0, 1.15, 4.6, Color("#609B42"))
 	_add_grass_mound(terrain_decor, Vector3(0.0, -0.18, -13.2), 11.5, 1.55, 4.8, Color("#568F3B"))
 
-	# Sunlit Village Meadow Terrace
+	# Sunlit Village Meadow Terrace (top at y = 0.015 so curved paths & stone curbs emerge cleanly)
 	var lawn := CylinderMesh.new()
 	lawn.top_radius = 19.2
 	lawn.bottom_radius = 20.5
 	lawn.height = 0.14
 	lawn.radial_segments = 32
-	_mesh(self, "VillageLawn", lawn, _mat(Color("#6EAA4C"), 0.88), Vector3(0, 0.01, 0), Vector3.ZERO, false)
+	_mesh(self, "VillageLawn", lawn, _mat(Color("#6EAA4C"), 0.88), Vector3(0, -0.055, 0), Vector3.ZERO, false)
 
 	# Grand Stone-Curbed Central Plaza (warm cobblestone center + dark slate stone border)
 	var plaza_rim := CylinderMesh.new()
@@ -549,8 +549,8 @@ func _build_welcome_village() -> void:
 		var rc: Dictionary = road_curves[idx]
 		var pts: PackedVector3Array = rc["pts"]
 		var w: float = float(rc["w"])
-		_mesh(trails_root, "CurvedRoad_%d" % idx, StylizedMeshKit.build_curved_road_mesh(pts, w, 0.036, 7), road_mat, Vector3.ZERO, Vector3.ZERO, false)
-		_mesh(trails_root, "CurvedCurb_%d" % idx, StylizedMeshKit.build_curved_curb_mesh(pts, w, 0.22, 0.085, 7), curb_mat, Vector3.ZERO, Vector3.ZERO, false)
+		_mesh(trails_root, "CurvedRoad_%d" % idx, StylizedMeshKit.build_curved_road_mesh(pts, w, 0.048, 7), road_mat, Vector3.ZERO, Vector3.ZERO, false)
+		_mesh(trails_root, "CurvedCurb_%d" % idx, StylizedMeshKit.build_curved_curb_mesh(pts, w, 0.22, 0.072, 7), curb_mat, Vector3.ZERO, Vector3.ZERO, false)
 		var sampled := StylizedMeshKit.sample_road_points(pts, 4)
 		for sp in sampled:
 			avoid_circles.append({ "center": Vector2(sp.x, sp.z), "radius": w * 0.65 })
@@ -558,7 +558,7 @@ func _build_welcome_village() -> void:
 		var slab := _cached_cylinder(0.32, 0.36, 0.038, 7)
 		for si in range(1, sampled.size() - 1, 2):
 			var sp_p: Vector3 = sampled[si]
-			var smi := _mesh(trails_root, "Paver_%d_%d" % [idx, si], slab, stone_mat, Vector3(sp_p.x, 0.032, sp_p.z), Vector3(0, float(si * 29), 0), false)
+			var smi := _mesh(trails_root, "Paver_%d_%d" % [idx, si], slab, stone_mat, Vector3(sp_p.x, 0.046, sp_p.z), Vector3(0, float(si * 29), 0), false)
 			smi.scale = Vector3(1.12, 1.0, 0.85)
 
 	# 1. Professor Owl's Grand Academy (North center — Indigo-Violet Roof + Clocktower + Lectern + Bookshelf)

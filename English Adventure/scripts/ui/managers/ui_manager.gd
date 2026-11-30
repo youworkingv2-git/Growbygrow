@@ -183,7 +183,7 @@ func show_notification(message: String, kind: String = "info", duration: float =
 		var tw_in := banner.create_tween()
 		tw_in.tween_property(banner, "modulate:a", 1.0, 0.18)
 
-	var banner_ref := weakref(banner)
+	var banner_ref: WeakRef = weakref(banner)
 	var timer := get_tree().create_timer(duration)
 	timer.timeout.connect(func() -> void:
 		var b := banner_ref.get_ref() as Control

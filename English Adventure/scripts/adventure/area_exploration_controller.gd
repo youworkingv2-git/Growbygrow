@@ -20,11 +20,11 @@ var _pending_minigame_ctx: Dictionary = {}
 var _pending_claim_quest_id: String = ""
 var _autosave_timer: float = 0.0
 
-@onready var world_env: WorldEnvironment = $WorldEnvironment
-@onready var sun_light: DirectionalLight3D = $DirectionalLight3D
-@onready var env_controller: WorldEnvironment3DController = $Env3DController
-@onready var area_container: Node3D = $AreaContainer
-@onready var entities_3d: Node3D = $Entities3D
+@onready var world_env: WorldEnvironment = $World3DLayer/World3DViewport/SubViewport/WorldEnvironment
+@onready var sun_light: DirectionalLight3D = $World3DLayer/World3DViewport/SubViewport/DirectionalLight3D
+@onready var env_controller: WorldEnvironment3DController = $World3DLayer/World3DViewport/SubViewport/Env3DController
+@onready var area_container: Node3D = $World3DLayer/World3DViewport/SubViewport/AreaContainer
+@onready var entities_3d: Node3D = $World3DLayer/World3DViewport/SubViewport/Entities3D
 @onready var interaction_manager: InteractionManager = $InteractionManager
 @onready var dialogue_manager: DialogueManager = $DialogueManager
 @onready var hud: CanvasLayer = $AdventureHUD
@@ -358,6 +358,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _player != null and is_instance_valid(_player):
+		_player.handle_camera_input(event)
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_H:
 		if _buddy != null:
 			_buddy.offer_contextual_help()

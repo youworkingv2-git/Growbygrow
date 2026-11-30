@@ -63,7 +63,6 @@ func _apply_area_palette() -> void:
 			env.fog_enabled = true
 			env.fog_light_color = Color("#B4DCF2")
 			env.fog_density = 0.0040
-			env.fog_aerial_perspective = 0.42
 		"alphabet_meadow":
 			sky_mat.sky_top_color = Color("#2E6FBC")
 			sky_mat.sky_horizon_color = Color("#A1D6F2")
@@ -126,7 +125,6 @@ func _apply_quality() -> void:
 			_sun.shadow_enabled = false
 			if env != null:
 				env.glow_enabled = false
-				env.ssao_enabled = false
 				env.fog_enabled = false
 			if vp != null:
 				vp.msaa_3d = Viewport.MSAA_DISABLED
@@ -141,7 +139,6 @@ func _apply_quality() -> void:
 				env.glow_bloom = 0.05
 				env.glow_hdr_threshold = 1.18
 				env.fog_enabled = true
-				env.ssao_enabled = not OS.has_feature("web") and not OS.has_feature("mobile")
 			if vp != null:
 				vp.msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web") else Viewport.MSAA_4X
 				vp.scaling_3d_scale = 1.0
@@ -155,7 +152,6 @@ func _apply_quality() -> void:
 				env.glow_bloom = 0.03
 				env.glow_hdr_threshold = 1.24
 				env.fog_enabled = true
-				env.ssao_enabled = false
 			if vp != null:
 				vp.msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web") else Viewport.MSAA_2X
 				vp.scaling_3d_scale = 1.0

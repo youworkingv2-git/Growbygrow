@@ -652,7 +652,7 @@ func _refresh_localized_labels() -> void:
 	buddy_btn.text = LocalizationManager.tr_key("btn_buddy", "Hỏi Buddy")
 	touch_jump_btn.text = LocalizationManager.tr_key("btn_jump", "Nhảy")
 	touch_interact_btn.text = LocalizationManager.tr_key("btn_interact_mobile", "Tương tác")
-	var is_en: bool = str(LocalizationManager.get_locale()) == "en"
+	var is_en: bool = LocalizationManager.current_locale == "en"
 	controls_hint_label.text = (
 		"WASD Move · Right-Drag Look · E Interact · Esc Menu"
 		if is_en else

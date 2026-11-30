@@ -76,8 +76,8 @@ func reset_overview_camera() -> void:
 func apply_look_delta(delta_px: Vector2) -> void:
 	if _dialogue_locked or _pause_locked or UIManager.is_modal_open():
 		return
-	var yaw_step := clampf(delta_px.x * 0.0055 * camera_sensitivity, -0.14, 0.14)
-	var pitch_step := clampf(delta_px.y * 0.0042 * camera_sensitivity, -0.10, 0.10)
+	var yaw_step := clampf(delta_px.x * 0.0055 * camera_sensitivity, -0.35, 0.35)
+	var pitch_step := clampf(delta_px.y * 0.0042 * camera_sensitivity, -0.22, 0.22)
 	_cam_yaw -= yaw_step
 	_cam_pitch = clampf(_cam_pitch - pitch_step, -0.74, -0.10)
 
@@ -151,6 +151,12 @@ func clear_dialogue_focus() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if get_viewport() is SubViewport:
+		return
+	handle_camera_input(event)
+
+
+func handle_camera_input(event: InputEvent) -> void:
 	if UIManager.is_modal_open() or _pause_locked:
 		_orbit_dragging = false
 		return

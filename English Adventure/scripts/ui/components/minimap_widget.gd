@@ -60,7 +60,7 @@ func _refresh_world_markers() -> void:
 	var root := tree.current_scene
 	if root == null:
 		return
-	var entities := root.get_node_or_null("Entities3D")
+	var entities := root.find_child("Entities3D", true, false)
 	if entities == null:
 		return
 

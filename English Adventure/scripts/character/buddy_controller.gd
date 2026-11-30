@@ -273,8 +273,14 @@ func _update_screen_bubble() -> void:
 	var vp_size := get_viewport().get_visible_rect().size
 	var bubble_w := speech_panel.size.x if speech_panel.size.x > 10.0 else 260.0
 	var bubble_h := speech_panel.size.y if speech_panel.size.y > 10.0 else 68.0
-	var bx := clampf(screen_pt.x - bubble_w * 0.5, 12.0, maxf(12.0, vp_size.x - bubble_w - 12.0))
-	var by := clampf(screen_pt.y - bubble_h - 14.0, 74.0, maxf(74.0, vp_size.y - bubble_h - 120.0))
+	var is_desktop := vp_size.x >= 740.0
+	var bx := clampf(
+		(screen_pt.x - bubble_w - 28.0) if is_desktop else (screen_pt.x - bubble_w * 0.5),
+		12.0,
+		maxf(12.0, vp_size.x - bubble_w - 12.0)
+	)
+	var min_y := 156.0 if is_desktop else 132.0
+	var by := clampf(screen_pt.y - bubble_h * 0.55, min_y, maxf(min_y, vp_size.y - bubble_h - 124.0))
 	speech_panel.position = Vector2(bx, by)
 	mood_badge.position = Vector2(clampf(screen_pt.x + 18.0, 12.0, vp_size.x - 56.0), clampf(screen_pt.y - 24.0, 64.0, vp_size.y - 40.0))
 
