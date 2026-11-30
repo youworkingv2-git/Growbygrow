@@ -46,36 +46,64 @@ func _ready() -> void:
 	focus_ring.visible = false
 	name_label.visible = false
 	_build_quest_aura_ring()
-	EventBus.quest_started.connect(func(_qid: String) -> void: _refresh_badge())
-	EventBus.quest_step_updated.connect(func(_qid: String, _idx: int) -> void: _refresh_badge())
-	EventBus.quest_objective_updated.connect(func(_qid: String, _oid: String, _c: int, _t: int) -> void: _refresh_badge())
-	EventBus.quest_completed.connect(func(_qid: String, _r: Dictionary) -> void: _refresh_badge())
-	EventBus.quest_reward_claimed.connect(func(_qid: String, _r: Dictionary) -> void:
-		_celebrate_timer = 3.0
+	EventBus.quest_started.connect(_on_quest_event_1)
+	EventBus.quest_step_updated.connect(_on_quest_event_2)
+	EventBus.quest_objective_updated.connect(_on_quest_obj_updated)
+	EventBus.quest_completed.connect(_on_quest_event_dict)
+	EventBus.quest_reward_claimed.connect(_on_quest_reward_claimed)
+	EventBus.dialogue_ended.connect(_on_dialogue_ended)
+	EventBus.voice_playback_started.connect(_on_voice_started)
+	EventBus.voice_playback_finished.connect(_on_voice_finished)
+	EventBus.ui_locale_changed.connect(_on_locale_changed)
+	if not npc_data.is_empty():
+		_refresh_visuals()
+
+
+func _on_quest_event_1(_qid: String) -> void:
+	_refresh_badge()
+
+
+func _on_quest_event_2(_qid: String, _idx: int) -> void:
+	_refresh_badge()
+
+
+func _on_quest_obj_updated(_qid: String, _oid: String, _c: int, _t: int) -> void:
+	_refresh_badge()
+
+
+func _on_quest_event_dict(_qid: String, _r: Dictionary) -> void:
+	_refresh_badge()
+
+
+func _on_quest_reward_claimed(_qid: String, _r: Dictionary) -> void:
+	_celebrate_timer = 3.0
+	_refresh_badge()
+
+
+func _on_dialogue_ended(_did: String) -> void:
+	_is_talking = false
+	_is_speaking_audio = false
+	if _rig != null and is_instance_valid(_rig):
+		_rig.set_speaking(false)
+	_refresh_badge()
+
+
+func _on_voice_started(speaker_id: String, _txt: String, _meta: Dictionary) -> void:
+	if speaker_id == npc_id:
+		_is_talking = true
+		_is_speaking_audio = true
 		_refresh_badge()
-	)
-	EventBus.dialogue_ended.connect(func(_did: String) -> void:
-		_is_talking = false
+
+
+func _on_voice_finished(speaker_id: String, _meta: Dictionary) -> void:
+	if speaker_id == npc_id or _is_speaking_audio:
 		_is_speaking_audio = false
 		if _rig != null and is_instance_valid(_rig):
 			_rig.set_speaking(false)
-		_refresh_badge()
-	)
-	EventBus.voice_playback_started.connect(func(speaker_id: String, _txt: String, _meta: Dictionary) -> void:
-		if speaker_id == npc_id:
-			_is_talking = true
-			_is_speaking_audio = true
-			_refresh_badge()
-	)
-	EventBus.voice_playback_finished.connect(func(speaker_id: String, _meta: Dictionary) -> void:
-		if speaker_id == npc_id or _is_speaking_audio:
-			_is_speaking_audio = false
-			if _rig != null and is_instance_valid(_rig):
-				_rig.set_speaking(false)
-	)
-	EventBus.ui_locale_changed.connect(func(_l: String) -> void: _refresh_visuals())
-	if not npc_data.is_empty():
-		_refresh_visuals()
+
+
+func _on_locale_changed(_l: String) -> void:
+	_refresh_visuals()
 
 
 func _build_quest_aura_ring() -> void:

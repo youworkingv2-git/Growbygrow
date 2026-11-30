@@ -9,6 +9,7 @@ class_name AreaEnvironment3D
 
 static var _mat_cache: Dictionary = {}
 static var _mesh_cache: Dictionary = {}
+var _grass_fields: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -239,18 +240,13 @@ func _add_grass_field(
 	seed_val: int = 202611
 ) -> void:
 	var max_count := 1450
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = StylizedMeshKit.build_grass_tuft_mesh()
-	mm.instance_count = max_count
-
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
-	var placed := 0
+	var transforms: Array[Transform3D] = []
+	var custom_colors: Array[Color] = []
 	var attempts := 0
 
-	while placed < max_count and attempts < max_count * 6:
+	while transforms.size() < max_count and attempts < max_count * 6:
 		attempts += 1
 		var gx := rng.randf_range(bounds.position.x, bounds.position.x + bounds.size.x)
 		var gz := rng.randf_range(bounds.position.y, bounds.position.y + bounds.size.y)
@@ -276,29 +272,50 @@ func _add_grass_field(
 		var sc_y := rng.randf_range(0.68, 1.38)
 		var rot_y := rng.randf_range(0.0, TAU)
 		var basis := Basis(Vector3.UP, rot_y).scaled(Vector3(sc_xz, sc_y, sc_xz))
-		mm.set_instance_transform(placed, Transform3D(basis, Vector3(gx, 0.015, gz)))
-		mm.set_instance_custom_data(placed, Color(rng.randf(), sc_y, rng.randf(), 1.0))
-		placed += 1
+		transforms.append(Transform3D(basis, Vector3(gx, 0.015, gz)))
+		custom_colors.append(Color(rng.randf(), sc_y, rng.randf(), 1.0))
 
+	var placed := transforms.size()
+	if placed == 0:
+		return
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = StylizedMeshKit.build_grass_tuft_mesh()
 	mm.instance_count = placed
+	for i in range(placed):
+		mm.set_instance_transform(i, transforms[i])
+		mm.set_instance_custom_data(i, custom_colors[i])
+
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "MeadowGrassField"
 	mmi.multimesh = mm
+	mmi.custom_aabb = AABB(
+		Vector3(bounds.position.x - 0.5, -0.2, bounds.position.y - 0.5),
+		Vector3(bounds.size.x + 1.0, 1.6, bounds.size.y + 1.0)
+	)
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var gmat := ShaderMaterial.new()
 	gmat.shader = load("res://shaders/stylized_grass_wind.gdshader") as Shader
 	mmi.material_override = gmat
 	parent.add_child(mmi)
 
-	var apply_density := func() -> void:
-		if not is_instance_valid(mmi) or mmi.multimesh == null:
-			return
-		var q := SettingsManager.graphics_quality
+	_grass_fields.append({ "mmi": mmi, "count": placed })
+	_apply_grass_density()
+	if not EventBus.settings_changed.is_connected(_apply_grass_density):
+		EventBus.settings_changed.connect(_apply_grass_density)
+
+
+func _apply_grass_density() -> void:
+	var q := SettingsManager.graphics_quality
+	for entry in _grass_fields:
+		var mmi: MultiMeshInstance3D = entry.get("mmi") as MultiMeshInstance3D
+		var placed := int(entry.get("count", 0))
+		if mmi == null or not is_instance_valid(mmi) or mmi.multimesh == null:
+			continue
 		var target := placed if q == "high" else (mini(placed, 820) if q == "medium" else mini(placed, 320))
 		mmi.multimesh.visible_instance_count = target
-	apply_density.call()
-	if not EventBus.settings_changed.is_connected(apply_density):
-		EventBus.settings_changed.connect(apply_density)
 
 
 func _add_fence_row(parent: Node3D, start_p: Vector3, end_p: Vector3, posts: int) -> void:

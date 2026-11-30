@@ -50,6 +50,32 @@ func _ready() -> void:
 	EventBus.area_entered.emit(_area_id)
 	_play_buddy_area_greeting()
 	_check_auto_quest_offer_on_area_enter()
+	call_deferred("_log_render_diag")
+
+
+func _log_render_diag() -> void:
+	await get_tree().create_timer(0.5).timeout
+	if not is_inside_tree():
+		return
+	var sv := get_node_or_null("World3DLayer/World3DViewport/SubViewport") as SubViewport
+	var cam := sv.get_camera_3d() if sv != null else null
+	var obj_cnt := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+	var draw_cnt := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var prim_cnt := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	AppLogger.info(
+		"AreaExploration",
+		"diag sv=%s cam=%s cur=%s pos=%s rs_obj=%d rs_dc=%d rs_prim=%d area_children=%d ent_children=%d" % [
+			str(sv.size) if sv != null else "null",
+			str(cam.name) if cam != null else "null",
+			str(cam.current) if cam != null else "false",
+			str(cam.global_position) if cam != null else "none",
+			obj_cnt,
+			draw_cnt,
+			prim_cnt,
+			area_container.get_child_count() if area_container != null else -1,
+			entities_3d.get_child_count() if entities_3d != null else -1
+		]
+	)
 
 
 func _check_auto_quest_offer_on_area_enter() -> void:

@@ -48,7 +48,7 @@ func _apply_area_palette() -> void:
 	_sun.shadow_bias = 0.036
 	_sun.shadow_normal_bias = 1.05
 	_sun.shadow_blur = 1.75
-	_sun.directional_shadow_blend_splits = true
+	_sun.directional_shadow_blend_splits = not OS.has_feature("web")
 
 	match _area_id:
 		"welcome_village":

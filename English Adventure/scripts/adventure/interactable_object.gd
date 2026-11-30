@@ -47,10 +47,18 @@ func setup_portal(portal_id: String, dest_area_id: String, dest_spawn: Vector2) 
 func _ready() -> void:
 	focus_ring.visible = false
 	label.visible = false
-	EventBus.ui_locale_changed.connect(func(_l: String) -> void: _refresh_visuals())
-	EventBus.area_unlocked.connect(func(_aid: String) -> void: _refresh_visuals())
+	EventBus.ui_locale_changed.connect(_on_locale_changed)
+	EventBus.area_unlocked.connect(_on_area_unlocked)
 	if not object_data.is_empty():
 		_refresh_visuals()
+
+
+func _on_locale_changed(_l: String) -> void:
+	_refresh_visuals()
+
+
+func _on_area_unlocked(_aid: String) -> void:
+	_refresh_visuals()
 
 
 func _process(delta: float) -> void:
