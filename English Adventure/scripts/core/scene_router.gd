@@ -55,7 +55,7 @@ func _update_breakpoint() -> void:
 			# Phone portrait targets 480px virtual width; tablet portrait targets 760px virtual width.
 			var target_vw := 760.0 if logical_w >= 640.0 else 480.0
 			target_scale = clampf(1280.0 / target_vw, 1.0, 3.0)
-		elif logical_h < 540.0 or (is_mobile_ua and logical_w < 1024.0):
+		elif (is_mobile_ua and logical_h < 540.0) or (is_mobile_ua and logical_w < 1024.0) or (logical_h < 460.0 and logical_w < 960.0):
 			# Landscape phone: target ~480 virtual height while keeping virtual width >= 760px
 			var scale_for_h := (win_size.y / 480.0) / base_scale
 			var max_scale_for_w := (win_size.x / 760.0) / base_scale
@@ -69,7 +69,7 @@ func _update_breakpoint() -> void:
 	var next_bp: Breakpoint = Breakpoint.DESKTOP
 	if win_size.y > win_size.x or vp_size.y > vp_size.x:
 		next_bp = Breakpoint.MOBILE_PORTRAIT
-	elif logical_h < 540.0 or (is_mobile_ua and logical_w < 1024.0):
+	elif (is_mobile_ua and logical_h < 540.0) or (is_mobile_ua and logical_w < 1024.0) or (logical_h < 460.0 and logical_w < 960.0):
 		next_bp = Breakpoint.MOBILE_LANDSCAPE
 	elif vp_size.x < 1100.0:
 		next_bp = Breakpoint.TABLET

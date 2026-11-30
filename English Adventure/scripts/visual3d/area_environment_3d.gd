@@ -120,8 +120,8 @@ func _add_grass_mound(parent: Node3D, pos: Vector3, radius_x: float, height: flo
 func _add_curved_trail(parent: Node3D, points: PackedVector3Array, half_width: float, earth_mat: Material, stone_mat: Material, tag: String) -> void:
 	if points.size() < 2:
 		return
-	var mesh := StylizedMeshKit.build_curved_path_mesh(points, half_width, 0.055, tag)
-	_mesh(parent, "CurvedTrail_%s" % tag, mesh, earth_mat, Vector3(0, 0.015, 0), Vector3.ZERO, false)
+	var mesh := StylizedMeshKit.build_curved_path_mesh(points, half_width, 0.058, tag)
+	_mesh(parent, "CurvedTrail_%s" % tag, mesh, earth_mat, Vector3(0, 0.052, 0), Vector3.ZERO, false)
 
 	var stone_slab := _cached_cylinder(0.32, 0.38, 0.045, 7)
 	var curb_mesh := _cached_sphere(0.18, 0.14, 5, 7)
@@ -139,13 +139,13 @@ func _add_curved_trail(parent: Node3D, points: PackedVector3Array, half_width: f
 			var t := (float(s) + 0.5) / float(sub_steps)
 			var base_p := p0.lerp(p1, t)
 			var lat := (0.28 if ((i + s) % 2 == 0) else -0.28) * minf(1.0, half_width * 0.85)
-			var sp := base_p + Vector3(perp.x * lat, 0.048, perp.y * lat)
+			var sp := base_p + Vector3(perp.x * lat, 0.095, perp.y * lat)
 			var smi := _mesh(parent, "Cobble_%s_%d_%d" % [tag, i, s], stone_slab, stone_mat, sp, Vector3(0, float((i * 7 + s) * 37), 0), false)
 			smi.scale = Vector3(1.18, 1.0, 0.86)
 			# Irregular stone curbs hugging outer edges
 			for side_sign in [-1.0, 1.0]:
 				if (i + s + int(side_sign > 0.0)) % 2 == 0:
-					var cp := base_p + Vector3(perp.x * side_sign * (half_width + 0.06), 0.035, perp.y * side_sign * (half_width + 0.06))
+					var cp := base_p + Vector3(perp.x * side_sign * (half_width + 0.06), 0.085, perp.y * side_sign * (half_width + 0.06))
 					var cmi := _mesh(parent, "Curb_%s_%d_%d" % [tag, i, s], curb_mesh, stone_mat, cp, Vector3(0, float(s * 53), 0), false)
 					cmi.scale = Vector3(1.2, 0.65, 0.95)
 

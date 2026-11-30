@@ -554,7 +554,8 @@ static func build_village_cottage(
 			_mesh_part(house, "PorchLantern", _box(Vector3(0.22, 0.28, 0.22)), window_glow, Vector3(0.84, 1.98, 2.38), Vector3.ZERO, Vector3.ONE, 0.0, false)
 			_mesh_part(house, "BookcaseFrame", _box(Vector3(0.92, 1.28, 0.34)), dark_timber_m, Vector3(1.56, 0.88, 2.04))
 			for bi in range(4):
-				var bc := [Color("#D64B4B"), Color("#4B80D6"), Color("#56A854"), Color("#E6B83E")][bi]
+				var tome_colors: Array[Color] = [Color("#D64B4B"), Color("#4B80D6"), Color("#56A854"), Color("#E6B83E")]
+				var bc: Color = tome_colors[bi]
 				_mesh_part(house, "Tome_%d" % bi, _box(Vector3(0.16, 0.28, 0.24)), _mat(bc, 0.55), Vector3(1.26 + float(bi) * 0.20, 1.10, 2.08))
 			_mesh_part(house, "RoofVine", StylizedMeshKit.build_leaf_clump_mesh(5.1, 0.42, 0.26, 6, 8, 0.20), vine_m, Vector3(1.10, 3.25, 2.12))
 		"garden_cottage":
@@ -1005,13 +1006,13 @@ static func build_bunting_line(span: float = 4.2, sag: float = 0.36) -> Node3D:
 	var grp := Node3D.new()
 	grp.name = "BuntingLine3D"
 	var rope_m := _mat(Color("#8C6942"), 0.85)
-	var flag_colors := [Color("#E65C54"), Color("#F2C44B"), Color("#4B94E0"), Color("#68B85C"), Color("#B06BD9")]
+	var flag_colors: Array[Color] = [Color("#E65C54"), Color("#F2C44B"), Color("#4B94E0"), Color("#68B85C"), Color("#B06BD9")]
 	var steps := maxi(6, int(round(span / 0.52)))
 	for i in range(steps):
 		var t := (float(i) + 0.5) / float(steps)
 		var x := lerpf(-span * 0.5, span * 0.5, t)
 		var y := -sin(t * PI) * sag
-		var fc := flag_colors[i % flag_colors.size()]
+		var fc: Color = flag_colors[i % flag_colors.size()]
 		var flag_m := create_foliage_wind_material(fc, fc.lightened(0.18), 0.045, 1.3)
 		_mesh_part(grp, "Flag_%d" % i, _cyl(0.015, 0.17, 0.28, 3), flag_m, Vector3(x, y - 0.14, 0.0), Vector3(0, 0, 180), Vector3(1.0, 1.0, 0.28), 0.0, false)
 	_mesh_part(grp, "Rope", _box(Vector3(span, 0.03, 0.03)), rope_m, Vector3(0, -sag * 0.42, 0), Vector3.ZERO, Vector3.ONE, 0.0, false)
@@ -1044,10 +1045,10 @@ static func build_mushroom_cluster(glowing: bool = false) -> Node3D:
 	var cap_col := Color("#4BE0FF") if glowing else Color("#D64B42")
 	var cap_m := _mat(cap_col, 0.35, 0.0, cap_col, 0.65 if glowing else 0.0)
 	var spot_m := _mat(Color("#FFF5DD"), 0.60)
-	var offsets := [Vector3(0.0, 0.0, 0.0), Vector3(0.18, 0.0, 0.10), Vector3(-0.14, 0.0, 0.14)]
-	var scales := [1.0, 0.72, 0.58]
+	var offsets: Array[Vector3] = [Vector3(0.0, 0.0, 0.0), Vector3(0.18, 0.0, 0.10), Vector3(-0.14, 0.0, 0.14)]
+	var scales: Array[float] = [1.0, 0.72, 0.58]
 	for i in range(3):
-		var s := scales[i]
+		var s: float = scales[i]
 		var p: Vector3 = offsets[i]
 		_mesh_part(grp, "Stem_%d" % i, _cyl(0.035 * s, 0.045 * s, 0.16 * s, 6), stem_m, p + Vector3(0, 0.08 * s, 0), Vector3.ZERO, Vector3.ONE, 0.0, false)
 		_mesh_part(grp, "Cap_%d" % i, _sph(0.11 * s, 0.55, 5, 8), cap_m, p + Vector3(0, 0.16 * s, 0), Vector3.ZERO, Vector3.ONE, 0.0, false)
