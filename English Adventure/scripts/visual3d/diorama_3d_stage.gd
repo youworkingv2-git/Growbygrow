@@ -91,21 +91,25 @@ func _build_welcome_diorama() -> void:
 	cyl.height = 0.35
 	disc.mesh = cyl
 	var g_mat := StandardMaterial3D.new()
-	g_mat.albedo_color = Color("#3F763B")
+	g_mat.albedo_color = Color("#6AA644")
 	g_mat.roughness = 0.86
 	disc.material_override = g_mat
 	disc.position = Vector3(0, -0.18, 0)
 	_turntable.add_child(disc)
 
-	var cottage := PropFactory3D.build_village_cottage(Color("#2D4F8A"), Color("#EFE5D2"), true)
+	var cottage := PropFactory3D.build_village_cottage(Color("#514A88"), Color("#F0E6CE"), true, "academy")
 	cottage.scale = Vector3.ONE * 0.52
 	cottage.position = Vector3(0.95, 0, -0.85)
 	cottage.rotation_degrees.y = -18.0
 	_turntable.add_child(cottage)
 
-	var tree := PropFactory3D.build_stylized_tree(0.62)
+	var tree := PropFactory3D.build_stylized_tree(0.62, Color("#3F874A"), "oak")
 	tree.position = Vector3(-1.55, 0, -0.75)
 	_turntable.add_child(tree)
+
+	var flowers := PropFactory3D.build_flower_patch(Color("#F5C93D"), 5)
+	flowers.position = Vector3(-1.65, 0, 0.95)
+	_turntable.add_child(flowers)
 
 	var crystal := PropFactory3D.build_interactable_prop("crystal")
 	crystal.scale = Vector3.ONE * 0.72

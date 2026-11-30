@@ -250,6 +250,17 @@ func _apply_design_system() -> void:
 	var clear_map_frame := StyleBoxEmpty.new()
 	minimap_panel.add_theme_stylebox_override("panel", clear_map_frame)
 
+	tracker_title.add_theme_color_override("font_color", Color("#FDE047"))
+	tracker_step.add_theme_color_override("font_color", Color("#F1F5F9"))
+	var exp_bg := StyleBoxFlat.new()
+	exp_bg.bg_color = Color(0.07, 0.12, 0.22, 0.95)
+	exp_bg.set_corner_radius_all(6)
+	var exp_fg := StyleBoxFlat.new()
+	exp_fg.bg_color = Color("#F5B82E")
+	exp_fg.set_corner_radius_all(6)
+	exp_bar.add_theme_stylebox_override("background", exp_bg)
+	exp_bar.add_theme_stylebox_override("fill", exp_fg)
+
 	for m: PanelContainer in [dialogue_box, quest_intro_popup, quest_done_popup, area_locked_popup, area_unlocked_popup, quest_log_modal, bag_modal]:
 		m.add_theme_stylebox_override("panel", solid_modal)
 	dialogue_box.add_theme_stylebox_override("panel", UIDesignSystem.make_panel_style(Color(0.07, 0.12, 0.23, 1.0), UIDesignSystem.PRIMARY, 16, 2, 0, 0))

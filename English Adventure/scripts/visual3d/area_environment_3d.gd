@@ -117,6 +117,39 @@ func _add_grass_mound(parent: Node3D, pos: Vector3, radius_x: float, height: flo
 	mi.scale = Vector3(radius_x, height, radius_z)
 
 
+func _add_curved_trail(parent: Node3D, points: PackedVector3Array, half_width: float, earth_mat: Material, stone_mat: Material, tag: String) -> void:
+	if points.size() < 2:
+		return
+	var mesh := StylizedMeshKit.build_curved_path_mesh(points, half_width, 0.055, tag)
+	_mesh(parent, "CurvedTrail_%s" % tag, mesh, earth_mat, Vector3(0, 0.015, 0), Vector3.ZERO, false)
+
+	var stone_slab := _cached_cylinder(0.32, 0.38, 0.045, 7)
+	var curb_mesh := _cached_sphere(0.18, 0.14, 5, 7)
+	for i in range(points.size() - 1):
+		var p0 := points[i]
+		var p1 := points[i + 1]
+		var diff := p1 - p0
+		var seg_len := Vector2(diff.x, diff.z).length()
+		if seg_len < 0.1:
+			continue
+		var dir_n := Vector2(diff.x, diff.z).normalized()
+		var perp := Vector2(-dir_n.y, dir_n.x)
+		var sub_steps := maxi(1, int(floor(seg_len / 1.25)))
+		for s in range(sub_steps):
+			var t := (float(s) + 0.5) / float(sub_steps)
+			var base_p := p0.lerp(p1, t)
+			var lat := (0.28 if ((i + s) % 2 == 0) else -0.28) * minf(1.0, half_width * 0.85)
+			var sp := base_p + Vector3(perp.x * lat, 0.048, perp.y * lat)
+			var smi := _mesh(parent, "Cobble_%s_%d_%d" % [tag, i, s], stone_slab, stone_mat, sp, Vector3(0, float((i * 7 + s) * 37), 0), false)
+			smi.scale = Vector3(1.18, 1.0, 0.86)
+			# Irregular stone curbs hugging outer edges
+			for side_sign in [-1.0, 1.0]:
+				if (i + s + int(side_sign > 0.0)) % 2 == 0:
+					var cp := base_p + Vector3(perp.x * side_sign * (half_width + 0.06), 0.035, perp.y * side_sign * (half_width + 0.06))
+					var cmi := _mesh(parent, "Curb_%s_%d_%d" % [tag, i, s], curb_mesh, stone_mat, cp, Vector3(0, float(s * 53), 0), false)
+					cmi.scale = Vector3(1.2, 0.65, 0.95)
+
+
 func _add_trail_segment(parent: Node3D, from_p: Vector3, to_p: Vector3, width: float, earth_mat: Material, stone_mat: Material) -> void:
 	var diff := to_p - from_p
 	var length := Vector2(diff.x, diff.z).length()
@@ -167,17 +200,13 @@ func _add_fireflies(color: Color, count: int = 20, spread: Vector3 = Vector3(15.
 
 func _add_flower_cluster(parent: Node3D, pos: Vector3, petal_color: Color) -> void:
 	var leaf_m := PropFactory3D.create_foliage_wind_material(Color("#24592B"), Color("#438C3F"), 0.045, 0.5)
-	var pet_m := PropFactory3D.create_foliage_wind_material(petal_color.darkened(0.12), petal_color.lightened(0.22), 0.055, 0.55)
-	var center_m := _mat(Color("#F6C945"), 0.42, 0.0, Color("#F6C945"), 0.14)
-	var bush := StylizedMeshKit.build_leaf_clump_mesh(pos.x + pos.z, 0.34, 0.24, 5, 8, 0.18)
-	_mesh(parent, "Bush", bush, leaf_m, pos + Vector3(0, 0.14, 0), Vector3.ZERO, false)
-	var bush_side := StylizedMeshKit.build_leaf_clump_mesh(pos.x * 1.7, 0.22, 0.17, 5, 7, 0.18)
-	_mesh(parent, "BushSide", bush_side, leaf_m, pos + Vector3(0.24, 0.11, 0.12), Vector3.ZERO, false)
-	var fl := _cached_sphere(0.085, 0.12, 6, 8)
-	for i in range(5):
-		var ang := float(i) * (TAU / 5.0) + 0.3
-		var fpos := pos + Vector3(cos(ang) * 0.23, 0.32 + float(i % 2) * 0.05, sin(ang) * 0.23)
-		_mesh(parent, "Flower%d" % i, fl, pet_m if i % 2 == 0 else center_m, fpos, Vector3.ZERO, false)
+	var bush := StylizedMeshKit.build_leaf_clump_mesh(pos.x + pos.z, 0.34, 0.22, 5, 8, 0.18)
+	_mesh(parent, "Bush", bush, leaf_m, pos + Vector3(0, 0.12, 0), Vector3.ZERO, false)
+	var bush_side := StylizedMeshKit.build_leaf_clump_mesh(pos.x * 1.7, 0.22, 0.16, 5, 7, 0.18)
+	_mesh(parent, "BushSide", bush_side, leaf_m, pos + Vector3(0.24, 0.10, 0.12), Vector3.ZERO, false)
+	var patch := PropFactory3D.build_flower_patch(petal_color, 6)
+	patch.position = pos + Vector3(0, 0.08, 0)
+	parent.add_child(patch)
 
 
 func _add_shrub(parent: Node3D, pos: Vector3, scale_s: float = 1.0, color: Color = Color("#2A6334"), variant: int = 0) -> void:
@@ -230,7 +259,7 @@ func _add_grass_field(
 	bounds: Rect2,
 	seed_val: int = 202611
 ) -> void:
-	var max_count := 1450
+	var max_count := 1900
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
@@ -264,8 +293,8 @@ func _add_grass_field(
 		if skip:
 			continue
 
-		var sc_xz := rng.randf_range(0.75, 1.35)
-		var sc_y := rng.randf_range(0.68, 1.38)
+		var sc_xz := rng.randf_range(0.78, 1.42)
+		var sc_y := rng.randf_range(0.72, 1.44)
 		var rot_y := rng.randf_range(0.0, TAU)
 		var basis := Basis(Vector3.UP, rot_y).scaled(Vector3(sc_xz, sc_y, sc_xz))
 		mm.set_instance_transform(placed, Transform3D(basis, Vector3(gx, 0.075, gz)))
@@ -286,7 +315,7 @@ func _add_grass_field(
 		if not is_instance_valid(mmi) or mmi.multimesh == null:
 			return
 		var q := SettingsManager.graphics_quality
-		var target := placed if q == "high" else (mini(placed, 820) if q == "medium" else mini(placed, 320))
+		var target := placed if q == "high" else (mini(placed, 1080) if q == "medium" else mini(placed, 480))
 		mmi.multimesh.visible_instance_count = target
 	apply_density.call()
 	if not EventBus.settings_changed.is_connected(apply_density):
@@ -346,24 +375,25 @@ func _add_mountain_backdrop(hill_color: Color, mountain_color: Color) -> void:
 		sm.height = 7.0 + float(i % 2) * 2.2
 		_mesh(self, "Hill_%d" % i, sm, h_mat, hill_positions[i], Vector3.ZERO, false)
 
-	# Distant layered fantasy mountain silhouettes for strong foreground/mid/background separation
+	# Distant sculpted multi-ridge fantasy mountain silhouettes (no uniform cones!)
 	var peaks := [
-		{ "pos": Vector3(-34, 4.5, -42), "r": 12.5, "h": 19.0 },
-		{ "pos": Vector3(-14, 6.2, -46), "r": 14.0, "h": 24.0 },
-		{ "pos": Vector3(11, 5.5, -45), "r": 13.0, "h": 22.0 },
-		{ "pos": Vector3(34, 4.8, -40), "r": 12.0, "h": 18.5 },
-		{ "pos": Vector3(44, 3.8, -16), "r": 11.0, "h": 16.0 },
-		{ "pos": Vector3(-44, 3.8, -16), "r": 11.0, "h": 16.0 },
+		{ "pos": Vector3(-36, -1.0, -42), "r": 14.5, "h": 22.0, "seed": 1.3 },
+		{ "pos": Vector3(-16, -1.0, -47), "r": 16.5, "h": 27.5, "seed": 2.7 },
+		{ "pos": Vector3(10, -1.0, -46),  "r": 15.5, "h": 25.0, "seed": 4.1 },
+		{ "pos": Vector3(35, -1.0, -41),  "r": 14.0, "h": 21.5, "seed": 5.8 },
+		{ "pos": Vector3(45, -1.0, -16),  "r": 12.5, "h": 18.0, "seed": 7.2 },
+		{ "pos": Vector3(-45, -1.0, -16), "r": 12.5, "h": 18.0, "seed": 8.9 },
 	]
 	for idx in range(peaks.size()):
 		var pk: Dictionary = peaks[idx]
 		var r: float = float(pk["r"])
 		var h: float = float(pk["h"])
 		var pos: Vector3 = pk["pos"]
-		var cone := _cached_cylinder(0.6, r, h, 7)
-		_mesh(self, "Mountain_%d" % idx, cone, m_mat, pos, Vector3(0, float(idx * 23), 0), false)
-		var cap := _cached_cylinder(0.25, r * 0.34, h * 0.32, 7)
-		_mesh(self, "MountainCap_%d" % idx, cap, peak_mat, pos + Vector3(0, h * 0.35, 0), Vector3(0, float(idx * 23), 0), false)
+		var sd: float = float(pk["seed"])
+		var ridge_mesh := StylizedMeshKit.build_mountain_ridge_mesh(r, h, sd)
+		_mesh(self, "Mountain_%d" % idx, ridge_mesh, m_mat, pos, Vector3(0, float(idx * 29), 0), false)
+		var snow_cap := StylizedMeshKit.build_mountain_ridge_mesh(r * 0.36, h * 0.34, sd)
+		_mesh(self, "MountainCap_%d" % idx, snow_cap, peak_mat, pos + Vector3(0, h * 0.66, 0), Vector3(0, float(idx * 29), 0), false)
 
 
 func _add_distant_forest_ring(ring_parent: Node3D) -> void:
@@ -398,67 +428,110 @@ func _add_distant_forest_ring(ring_parent: Node3D) -> void:
 
 
 func _build_welcome_village() -> void:
-	# Vibrant sunlit chartreuse-lime valley lawn & misty slate-grey alpine peaks (matching reference palette)
-	_add_ground_plane(130.0, 110.0, Color("#4D7F22"))
-	_add_mountain_backdrop(Color("#416E24"), Color("#7B8492"))
+	# 5-Layer Fantasy Medieval Welcome Village (Foreground -> Midground -> Background -> Sky -> Spatial Depth)
+	# Vibrant sunlit grass (#6EAA4C / #5E9434) & sculpted slate-blue alpine ridges (#7B8492)
+	_add_ground_plane(136.0, 114.0, Color("#568D34"))
+	_add_mountain_backdrop(Color("#3D6E2A"), Color("#788394"))
 
 	var bg_forest := Node3D.new()
 	bg_forest.name = "DistantForestRing"
 	add_child(bg_forest)
 	_add_distant_forest_ring(bg_forest)
 
-	# Gentle sculpted grass terraces / elevation mounds around village edges
+	# Gentle sculpted grass terraces / elevation mounds framing the valley
 	var terrain_decor := Node3D.new()
 	terrain_decor.name = "TerrainRelief"
 	add_child(terrain_decor)
-	_add_grass_mound(terrain_decor, Vector3(-16.5, -0.15, -9.5), 6.5, 1.35, 5.2, Color("#568B27"))
-	_add_grass_mound(terrain_decor, Vector3(16.5, -0.15, -9.5), 6.5, 1.45, 5.2, Color("#598F29"))
-	_add_grass_mound(terrain_decor, Vector3(-16.2, -0.20, 9.2), 6.0, 1.15, 4.6, Color("#5D942B"))
-	_add_grass_mound(terrain_decor, Vector3(16.2, -0.20, 9.2), 6.0, 1.15, 4.6, Color("#578D28"))
-	_add_grass_mound(terrain_decor, Vector3(0.0, -0.18, -13.2), 11.5, 1.55, 4.8, Color("#508424"))
+	_add_grass_mound(terrain_decor, Vector3(-17.0, -0.15, -9.8), 6.8, 1.45, 5.4, Color("#5B9436"))
+	_add_grass_mound(terrain_decor, Vector3(17.0, -0.15, -9.8), 6.8, 1.55, 5.4, Color("#609A3A"))
+	_add_grass_mound(terrain_decor, Vector3(-16.5, -0.20, 9.6), 6.4, 1.25, 4.8, Color("#649E3D"))
+	_add_grass_mound(terrain_decor, Vector3(16.5, -0.20, 9.6), 6.4, 1.25, 4.8, Color("#5E9638"))
+	_add_grass_mound(terrain_decor, Vector3(0.0, -0.18, -13.6), 12.2, 1.65, 5.0, Color("#4E842E"))
 
-	# Sunlit Village Meadow Terrace
+	# Sunlit Meadow Lawn Terrace
 	var lawn := CylinderMesh.new()
-	lawn.top_radius = 18.6
-	lawn.bottom_radius = 19.8
+	lawn.top_radius = 19.2
+	lawn.bottom_radius = 20.4
 	lawn.height = 0.14
-	lawn.radial_segments = 32
-	_mesh(self, "VillageLawn", lawn, _mat(Color("#60962D"), 0.88), Vector3(0, 0.01, 0), Vector3.ZERO, false)
+	lawn.radial_segments = 36
+	_mesh(self, "VillageLawn", lawn, _mat(Color("#6AA644"), 0.88), Vector3(0, 0.01, 0), Vector3.ZERO, false)
 
-	# Stepped Warm Sandy-Clay & Slate Central Plaza
-	var plaza_rim := CylinderMesh.new()
-	plaza_rim.top_radius = 6.3
-	plaza_rim.bottom_radius = 6.6
-	plaza_rim.height = 0.10
-	plaza_rim.radial_segments = 24
-	_mesh(self, "PlazaBorder", plaza_rim, _mat(Color("#7C8492"), 0.84), Vector3(0, 0.035, 1.5), Vector3.ZERO, false)
-
+	# Upgraded Central Cobblestone Plaza with Segmented Stone Rim + Patterned Inlay
+	var plaza_stone := _mat(Color("#7C8594"), 0.82)
+	var plaza_stone_alt := _mat(Color("#8B94A3"), 0.78)
+	var plaza_earth := _mat(Color("#C99E76"), 0.84)
 	var plaza_inner := CylinderMesh.new()
 	plaza_inner.top_radius = 5.65
-	plaza_inner.bottom_radius = 5.8
+	plaza_inner.bottom_radius = 5.85
 	plaza_inner.height = 0.11
 	plaza_inner.radial_segments = 24
-	_mesh(self, "PlazaSurface", plaza_inner, _mat(Color("#C99E76"), 0.84), Vector3(0, 0.045, 1.5), Vector3.ZERO, false)
+	_mesh(self, "PlazaSurface", plaza_inner, plaza_earth, Vector3(0, 0.045, 1.5), Vector3.ZERO, false)
 
-	# Decorative center compass emblem ring on plaza floor
+	# Segmented hand-laid stone border around the plaza (replaces uniform ring)
+	for bi in range(20):
+		var ang := (float(bi) / 20.0) * TAU
+		var bx := cos(ang) * 5.82
+		var bz := 1.5 + sin(ang) * 5.82
+		_mesh(self, "PlazaCurb_%d" % bi, _cached_box(Vector3(0.68, 0.14, 1.65)), plaza_stone if bi % 2 == 0 else plaza_stone_alt, Vector3(bx, 0.07, bz), Vector3(0, rad_to_deg(-ang), 0), false)
+
+	# Inner cobblestone compass ring & flagstones
 	var plaza_ring := TorusMesh.new()
 	plaza_ring.inner_radius = 2.65
-	plaza_ring.outer_radius = 2.85
-	_mesh(self, "PlazaEmblemRing", plaza_ring, _mat(Color("#9D7452"), 0.84), Vector3(0, 0.08, 1.5), Vector3.ZERO, false)
+	plaza_ring.outer_radius = 2.90
+	_mesh(self, "PlazaEmblemRing", plaza_ring, _mat(Color("#9A7556"), 0.82), Vector3(0, 0.085, 1.5), Vector3.ZERO, false)
+	for fi in range(8):
+		var fa := (float(fi) / 8.0) * TAU
+		_mesh(self, "PlazaFlag_%d" % fi, _cached_cylinder(0.44, 0.48, 0.045, 6), plaza_stone_alt if fi % 2 == 0 else plaza_stone, Vector3(cos(fa) * 3.85, 0.085, 1.5 + sin(fa) * 3.85), Vector3(0, float(fi * 22), 0), false)
 
-	# Warm Sandy-Terracotta Dirt Pathways & Slate Stepping Stones
-	var path_mat := _mat(Color("#BE9068"), 0.86)
-	var stone_mat := _mat(Color("#7A8494"), 0.84)
+	# Curved, Stone-Curbed Organic Dirt & Cobble Pathways (Zero flat rectangles!)
+	var path_mat := _mat(Color("#B8885C"), 0.86)
+	var stone_mat := _mat(Color("#7C8696"), 0.82)
 	var trails_root := Node3D.new()
 	trails_root.name = "VillageTrails"
 	add_child(trails_root)
-	_add_trail_segment(trails_root, Vector3(0, 0, 1.5), Vector3(0, 0, -5.6), 2.4, path_mat, stone_mat)      # To Owl Academy
-	_add_trail_segment(trails_root, Vector3(-3.5, 0, 1.5), Vector3(-10.0, 0, 0.6), 1.9, path_mat, stone_mat) # To Chest Camp
-	_add_trail_segment(trails_root, Vector3(4.2, 0, 1.6), Vector3(16.5, 0, 1.25), 2.25, path_mat, stone_mat) # To Meadow Arch & Portal
-	_add_trail_segment(trails_root, Vector3(6.2, 0, 2.2), Vector3(10.0, 0, 3.3), 1.80, path_mat, stone_mat) # To Lily
 
-	# 1. Professor Owl's Academy Cottage (North center — Tudor Clocktower + Royal Violet-Indigo Roof)
-	var owl_house := PropFactory3D.build_village_cottage(Color("#4A3586"), Color("#E3DFD7"), true, "academy")
+	# Plaza <-> Owl Academy (gentle S-curve)
+	_add_curved_trail(trails_root, PackedVector3Array([
+		Vector3(0.0, 0.0, 1.5),
+		Vector3(0.32, 0.0, -0.4),
+		Vector3(-0.24, 0.0, -2.5),
+		Vector3(0.10, 0.0, -4.3),
+		Vector3(0.0, 0.0, -5.8)
+	]), 1.25, path_mat, stone_mat, "academy")
+
+	# Plaza <-> Treasure Chest Camp & Supply Cottage
+	_add_curved_trail(trails_root, PackedVector3Array([
+		Vector3(-3.6, 0.0, 1.5),
+		Vector3(-5.5, 0.0, 1.9),
+		Vector3(-7.8, 0.0, 1.3),
+		Vector3(-10.2, 0.0, 0.6)
+	]), 1.00, path_mat, stone_mat, "west_camp")
+
+	# Plaza <-> Eastern Gateway & Meadow Portal
+	_add_curved_trail(trails_root, PackedVector3Array([
+		Vector3(4.2, 0.0, 1.5),
+		Vector3(6.8, 0.0, 1.95),
+		Vector3(9.8, 0.0, 1.10),
+		Vector3(13.2, 0.0, 1.25),
+		Vector3(16.6, 0.0, 1.25)
+	]), 1.15, path_mat, stone_mat, "east_gate")
+
+	# Branch to Lily's Garden & Cottage
+	_add_curved_trail(trails_root, PackedVector3Array([
+		Vector3(6.4, 0.0, 1.9),
+		Vector3(8.2, 0.0, 2.8),
+		Vector3(10.2, 0.0, 3.6)
+	]), 0.88, path_mat, stone_mat, "lily_branch")
+
+	# Branch to Fountain Square
+	_add_curved_trail(trails_root, PackedVector3Array([
+		Vector3(-2.6, 0.0, 0.2),
+		Vector3(-3.8, 0.0, -0.4),
+		Vector3(-4.8, 0.0, -0.9)
+	]), 0.90, path_mat, stone_mat, "fountain_branch")
+
+	# 1. Professor Owl's Academy (North Center — Royal Violet-Indigo Shingled Roof + Clocktower + Bookcase)
+	var owl_house := PropFactory3D.build_village_cottage(Color("#514A88"), Color("#F0E6CE"), true, "academy")
 	owl_house.position = Vector3(0, 0, -7.8)
 	add_child(owl_house)
 
@@ -467,31 +540,46 @@ func _build_welcome_village() -> void:
 	lectern.rotation_degrees.y = 22.0
 	add_child(lectern)
 
-	# 2. Lily's Garden Cottage (Northeast — Royal Violet Roof + Burnt Terracotta Annex + Mailbox)
-	var lily_house := PropFactory3D.build_village_cottage(Color("#4E398C"), Color("#E3DFD7"), false, "garden_cottage")
+	# 2. Lily's Flower Cottage (Northeast — Warm Rose-Coral Shingled Roof + Flower Boxes + Mailbox)
+	var lily_house := PropFactory3D.build_village_cottage(Color("#A84A5E"), Color("#F0E6CE"), false, "garden_cottage")
 	lily_house.position = Vector3(11.6, 0, -4.6)
 	lily_house.rotation_degrees.y = -24.0
 	add_child(lily_house)
 
-	# 3. Explorer's Supply Cottage (Northwest — Royal Violet Roof + Terracotta Veranda + Crates)
-	var west_house := PropFactory3D.build_village_cottage(Color("#4A3586"), Color("#E1DDD4"), false, "supply_post")
+	# 3. Explorer's Supply Cottage (Northwest — Deep Slate-Blue Shingled Roof + Veranda + Cart + Crates)
+	var west_house := PropFactory3D.build_village_cottage(Color("#465F9B"), Color("#ECE2CC"), false, "supply_post")
 	west_house.position = Vector3(-11.8, 0, -4.8)
 	west_house.rotation_degrees.y = 26.0
 	add_child(west_house)
 
 	var crates := PropFactory3D.build_supply_crates()
-	crates.position = Vector3(-11.6, 0, 1.85)
+	crates.position = Vector3(-11.6, 0, 1.95)
 	crates.rotation_degrees.y = 18.0
 	add_child(crates)
 
-	# 4. Real Water Fountain Square + Wooden Benches
+	var cart := PropFactory3D.build_wooden_cart()
+	cart.position = Vector3(-13.4, 0, -0.6)
+	cart.rotation_degrees.y = -32.0
+	add_child(cart)
+
+	# 4. Real Water Fountain Square + Stone Well + Notice Board + Wooden Benches
 	var fountain := PropFactory3D.build_fountain()
 	fountain.position = Vector3(-5.0, 0, -1.0)
 	fountain.scale = Vector3.ONE * 0.78
 	add_child(fountain)
 
+	var well := PropFactory3D.build_stone_well()
+	well.position = Vector3(-7.0, 0, 4.8)
+	well.rotation_degrees.y = 28.0
+	add_child(well)
+
+	var notice := PropFactory3D.build_notice_board()
+	notice.position = Vector3(4.1, 0, -2.5)
+	notice.rotation_degrees.y = -30.0
+	add_child(notice)
+
 	var bench1 := PropFactory3D.build_wooden_bench()
-	bench1.position = Vector3(-4.8, 0, 3.6)
+	bench1.position = Vector3(-4.6, 0, 3.8)
 	bench1.rotation_degrees.y = 152.0
 	add_child(bench1)
 
@@ -500,27 +588,36 @@ func _build_welcome_village() -> void:
 	bench2.rotation_degrees.y = -18.0
 	add_child(bench2)
 
-	# 5. Eastern Meadow Welcome Gateway Arch framing ToAlphabetMeadow portal
+	# 5. Eastern Meadow Welcome Gateway Arch + Festive Village Bunting
 	var gateway := PropFactory3D.build_gateway_arch()
 	gateway.position = Vector3(13.6, 0, 1.3)
 	gateway.rotation_degrees.y = 90.0
 	add_child(gateway)
 
-	# 6. Tall Layered Spruce-Pines + Broad Oaks + Saplings matching the alpine Tudor village skyline
+	var bunting_academy := PropFactory3D.build_bunting_line(5.0, 0.34)
+	bunting_academy.position = Vector3(0.0, 2.48, -3.2)
+	add_child(bunting_academy)
+
+	var bunting_east := PropFactory3D.build_bunting_line(4.4, 0.30)
+	bunting_east.position = Vector3(8.2, 2.38, 0.2)
+	bunting_east.rotation_degrees.y = 75.0
+	add_child(bunting_east)
+
+	# 6. Tall Layered Spruce-Pines + Broad Oaks + Flowering Blossoms + Saplings
 	var tree_specs := [
-		{ "pos": Vector3(-15.8, 0, -7.8), "scale": 1.12, "color": Color("#2E5C27"), "style": "pine", "rot": 18.0 },
-		{ "pos": Vector3(-15.6, 0, 5.8),  "scale": 1.06, "color": Color("#2D5B26"), "style": "pine", "rot": 40.0 },
-		{ "pos": Vector3(-14.2, 0, 9.8),  "scale": 1.00, "color": Color("#467E2C"), "style": "oak", "rot": -35.0 },
-		{ "pos": Vector3(7.8, 0, -9.2),   "scale": 1.14, "color": Color("#2A5624"), "style": "pine", "rot": 12.0 },
-		{ "pos": Vector3(15.4, 0, -7.8),  "scale": 1.08, "color": Color("#3B712A"), "style": "oak", "rot": 65.0 },
-		{ "pos": Vector3(16.6, 0, 9.2),   "scale": 1.02, "color": Color("#2E5E28"), "style": "pine", "rot": -20.0 },
-		{ "pos": Vector3(-5.8, 0, -10.2), "scale": 1.12, "color": Color("#2A5624"), "style": "pine", "rot": 80.0 },
-		{ "pos": Vector3(5.8, 0, -10.2),  "scale": 1.06, "color": Color("#386E29"), "style": "oak", "rot": -55.0 },
-		# Small Trees / Saplings (3 distinct small variants)
-		{ "pos": Vector3(-10.8, 0, 9.6),  "scale": 0.92, "color": Color("#4C882E"), "style": "sapling_oak", "rot": 25.0 },
-		{ "pos": Vector3(10.6, 0, 9.4),   "scale": 0.95, "color": Color("#3E772A"), "style": "berry_tree", "rot": -15.0 },
-		{ "pos": Vector3(7.4, 0, -4.8),   "scale": 0.92, "color": Color("#2E5D28"), "style": "pine", "rot": 0.0 },
-		{ "pos": Vector3(-14.8, 0, -1.4), "scale": 0.90, "color": Color("#467F2D"), "style": "berry_tree", "rot": 48.0 },
+		{ "pos": Vector3(-15.8, 0, -7.8), "scale": 1.12, "color": Color("#285A3C"), "style": "pine", "rot": 18.0 },
+		{ "pos": Vector3(-15.6, 0, 5.8),  "scale": 1.06, "color": Color("#285A3C"), "style": "pine", "rot": 40.0 },
+		{ "pos": Vector3(-14.2, 0, 9.8),  "scale": 1.00, "color": Color("#3F874A"), "style": "oak", "rot": -35.0 },
+		{ "pos": Vector3(7.8, 0, -9.2),   "scale": 1.14, "color": Color("#285A3C"), "style": "pine", "rot": 12.0 },
+		{ "pos": Vector3(15.4, 0, -7.8),  "scale": 1.08, "color": Color("#3F874A"), "style": "oak", "rot": 65.0 },
+		{ "pos": Vector3(16.6, 0, 9.2),   "scale": 1.02, "color": Color("#285A3C"), "style": "pine", "rot": -20.0 },
+		{ "pos": Vector3(-5.8, 0, -10.2), "scale": 1.12, "color": Color("#285A3C"), "style": "pine", "rot": 80.0 },
+		{ "pos": Vector3(5.8, 0, -10.2),  "scale": 1.06, "color": Color("#3F874A"), "style": "oak", "rot": -55.0 },
+		# Small Trees / Blossoms / Saplings
+		{ "pos": Vector3(-10.8, 0, 9.6),  "scale": 0.94, "color": Color("#5D9E3C"), "style": "sapling_oak", "rot": 25.0 },
+		{ "pos": Vector3(10.6, 0, 9.4),   "scale": 0.96, "color": Color("#3F874A"), "style": "berry_tree", "rot": -15.0 },
+		{ "pos": Vector3(7.4, 0, -4.8),   "scale": 0.94, "color": Color("#E07898"), "style": "blossom", "rot": 0.0 },
+		{ "pos": Vector3(-14.8, 0, -1.4), "scale": 0.92, "color": Color("#468B3A"), "style": "berry_tree", "rot": 48.0 },
 	]
 	for ts in tree_specs:
 		var tree := PropFactory3D.build_stylized_tree(float(ts["scale"]), ts["color"], str(ts["style"]))
@@ -528,7 +625,7 @@ func _build_welcome_village() -> void:
 		tree.rotation_degrees.y = float(ts["rot"])
 		add_child(tree)
 
-	# 7. Warm Wooden Bracket Lantern Posts along the dirt paths
+	# 7. Warm Wooden Bracket Lantern Posts along the curved paths
 	var lamp_spots := [
 		{ "pos": Vector3(-2.6, 0, -3.2), "rot": -15.0 },
 		{ "pos": Vector3(2.6, 0, -3.2),  "rot": 165.0 },
@@ -541,7 +638,7 @@ func _build_welcome_village() -> void:
 		lamp.rotation_degrees.y = float(lp["rot"])
 		add_child(lamp)
 
-	# 8. Wooden Split-Rail Fences, Golden Haystacks, Shrubs, Flowerbeds, Mushrooms, Pebbles & Stump
+	# 8. Foreground & Midground Props: Split-Rail Fences, Haystacks, 3D Flowerbeds, Shrubs, Mushrooms, Stump, Pebbles
 	var decor := Node3D.new()
 	decor.name = "VillageDecor"
 	add_child(decor)
@@ -557,23 +654,38 @@ func _build_welcome_village() -> void:
 	var flower_spots: Array[Vector3] = [
 		Vector3(9.4, 0, -1.6),
 		Vector3(11.8, 0, 5.2),
-		Vector3(-3.0, 0, 5.8),
-		Vector3(3.2, 0, 5.8),
-		Vector3(-7.4, 0, -0.4),
+		Vector3(-3.0, 0, 6.2),
+		Vector3(3.2, 0, 6.2),
+		Vector3(-7.6, 0, -0.4),
+		Vector3(-1.8, 0, 8.0),
+		Vector3(2.0, 0, 8.0),
+		Vector3(7.6, 0, 5.4),
 	]
-	var flower_cols := [Color("#E85878"), Color("#F0B836"), Color("#589BE8"), Color("#EB6884"), Color("#B974F0")]
+	var flower_cols := [
+		Color("#F5C93D"), Color("#FF749A"), Color("#FFFFFF"), Color("#B974F0"),
+		Color("#F5C93D"), Color("#FF8CA8"), Color("#F5C93D"), Color("#78B4FF")
+	]
 	for fi in range(flower_spots.size()):
 		_add_flower_cluster(decor, flower_spots[fi], flower_cols[fi])
 
-	_add_shrub(decor, Vector3(-7.6, 0, -4.8), 1.15, Color("#275E32"), 0)
-	_add_shrub(decor, Vector3(6.8, 0, -4.4), 1.05, Color("#2D6B37"), 1)
-	_add_shrub(decor, Vector3(13.2, 0, 4.4), 0.95, Color("#2A6234"), 2)
-	_add_shrub(decor, Vector3(-1.8, 0, 7.4), 0.92, Color("#32723B"), 1)
-	_add_shrub(decor, Vector3(4.8, 0, 7.5), 1.00, Color("#2A6334"), 2)
-	_add_shrub(decor, Vector3(-9.8, 0, 5.2), 1.05, Color("#285F32"), 0)
+	_add_shrub(decor, Vector3(-7.6, 0, -4.8), 1.15, Color("#285A3C"), 0)
+	_add_shrub(decor, Vector3(6.8, 0, -4.4), 1.05, Color("#3F874A"), 1)
+	_add_shrub(decor, Vector3(13.2, 0, 4.4), 0.95, Color("#3F874A"), 2)
+	_add_shrub(decor, Vector3(-1.8, 0, 7.2), 0.92, Color("#6EAA4C"), 1)
+	_add_shrub(decor, Vector3(4.8, 0, 7.5), 1.00, Color("#3F874A"), 2)
+	_add_shrub(decor, Vector3(-9.8, 0, 5.2), 1.05, Color("#285A3C"), 0)
 
-	_add_mushroom_patch(decor, Vector3(-13.8, 0, 5.2))
-	_add_mushroom_patch(decor, Vector3(13.8, 0, -6.8))
+	# Glowing magic mushrooms by Academy + woodland mushrooms by forest edge
+	var academy_mush := PropFactory3D.build_mushroom_cluster(true)
+	academy_mush.position = Vector3(-3.2, 0, -5.2)
+	decor.add_child(academy_mush)
+	var wood_mush := PropFactory3D.build_mushroom_cluster(false)
+	wood_mush.position = Vector3(-13.8, 0, 5.2)
+	decor.add_child(wood_mush)
+	var east_mush := PropFactory3D.build_mushroom_cluster(false)
+	east_mush.position = Vector3(13.8, 0, -6.8)
+	decor.add_child(east_mush)
+
 	_add_stump_and_leaves(decor, Vector3(-9.4, 0, 7.2), Color("#427E38"))
 	_add_pebble_cluster(decor, Vector3(4.5, 0, 3.0))
 	_add_pebble_cluster(decor, Vector3(-5.8, 0, 2.2))
@@ -581,11 +693,13 @@ func _build_welcome_village() -> void:
 	_add_rock(Vector3(-13.8, 0, 3.8), 0.65, Color("#5A6270"), false)
 	_add_rock(Vector3(12.8, 0, -0.8), 0.58, Color("#5C6573"), false)
 
-	# 9. Real MultiMesh Wind-Animated Grass System across meadow (avoiding plaza, trails, houses, fountain)
+	# 9. MultiMesh Wind-Animated 3D Grass System across meadow (excluding plaza, curved trails, well, cottages, fountain)
 	var avoid_circles: Array[Dictionary] = [
-		{ "center": Vector2(0.0, 1.5), "radius": 6.55 },     # Central Cobblestone Plaza
+		{ "center": Vector2(0.0, 1.5), "radius": 6.45 },     # Central Cobblestone Plaza
 		{ "center": Vector2(-5.0, -1.0), "radius": 2.45 },   # Fountain footprint
+		{ "center": Vector2(-7.0, 4.8), "radius": 1.35 },    # Stone Well footprint
 		{ "center": Vector2(-10.0, 0.6), "radius": 1.65 },   # Chest camp
+		{ "center": Vector2(10.0, 3.6), "radius": 1.45 },    # Lily clearing
 		{ "center": Vector2(16.5, 1.25), "radius": 2.0 },    # Meadow portal
 	]
 	var avoid_rects: Array[Rect2] = [
@@ -593,12 +707,12 @@ func _build_welcome_village() -> void:
 		Rect2(Vector2(8.0, -7.8), Vector2(7.2, 6.4)),        # Lily Cottage
 		Rect2(Vector2(-15.2, -8.0), Vector2(7.0, 6.4)),      # Supply Cottage
 		Rect2(Vector2(-1.4, -5.8), Vector2(2.8, 7.5)),       # Path Plaza <-> Owl Academy
-		Rect2(Vector2(-10.5, -0.5), Vector2(7.5, 2.5)),      # Path Plaza <-> Chest
-		Rect2(Vector2(4.0, 0.2), Vector2(13.0, 2.6)),        # Path Plaza <-> Gateway Portal
+		Rect2(Vector2(-10.5, -0.4), Vector2(7.5, 2.7)),      # Path Plaza <-> Chest
+		Rect2(Vector2(4.0, 0.1), Vector2(13.0, 2.7)),        # Path Plaza <-> Gateway Portal
 	]
-	_add_grass_field(decor, avoid_circles, avoid_rects, Rect2(Vector2(-17.2, -10.2), Vector2(34.4, 20.2)), 202611)
+	_add_grass_field(decor, avoid_circles, avoid_rects, Rect2(Vector2(-17.8, -10.4), Vector2(35.6, 20.8)), 202611)
 
-	# 10. Dynamic Ambient Life (Butterflies + Soaring Birds) & Sunlit Pollen Particles
+	# 10. Dynamic Ambient Life (Butterflies + Soaring Birds + Drifting Sky Clouds) & Sunlit Pollen Particles
 	var life := AmbientLife3D.new()
 	life.name = "AmbientLife3D"
 	add_child(life)

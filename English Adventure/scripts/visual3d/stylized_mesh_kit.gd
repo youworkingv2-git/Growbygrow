@@ -373,3 +373,170 @@ static func build_gable_prism_mesh(width: float = 4.2, height: float = 2.4, dept
 	var mesh := st.commit()
 	_mesh_cache[key] = mesh
 	return mesh
+
+
+static func build_curved_path_mesh(points: PackedVector3Array, half_width: float = 1.15, thickness: float = 0.055, key_tag: String = "") -> ArrayMesh:
+	var key := "cpath|%s|%.2f|%.3f|%d" % [key_tag, half_width, thickness, points.size()]
+	if not key_tag.is_empty() and _mesh_cache.has(key):
+		return _mesh_cache[key] as ArrayMesh
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if points.size() < 2:
+		return st.commit()
+
+	var left_top: Array[Vector3] = []
+	var mid_top: Array[Vector3] = []
+	var right_top: Array[Vector3] = []
+	var left_bot: Array[Vector3] = []
+	var right_bot: Array[Vector3] = []
+
+	for i in range(points.size()):
+		var p := points[i]
+		var tangent: Vector3
+		if i == 0:
+			tangent = (points[1] - points[0])
+		elif i == points.size() - 1:
+			tangent = (points[i] - points[i - 1])
+		else:
+			tangent = (points[i + 1] - points[i - 1])
+		tangent.y = 0.0
+		if tangent.length_squared() < 0.0001:
+			tangent = Vector3.FORWARD
+		tangent = tangent.normalized()
+		var side := Vector3(-tangent.z, 0.0, tangent.x)
+		var wobble := 1.0 + 0.08 * sin(float(i) * 1.35 + p.x * 0.4)
+		var hw := half_width * wobble
+		left_top.append(Vector3(p.x - side.x * hw, p.y + thickness * 0.55, p.z - side.z * hw))
+		mid_top.append(Vector3(p.x, p.y + thickness, p.z))
+		right_top.append(Vector3(p.x + side.x * hw, p.y + thickness * 0.55, p.z + side.z * hw))
+		left_bot.append(Vector3(p.x - side.x * (hw + 0.09), p.y - 0.02, p.z - side.z * (hw + 0.09)))
+		right_bot.append(Vector3(p.x + side.x * (hw + 0.09), p.y - 0.02, p.z + side.z * (hw + 0.09)))
+
+	for i in range(points.size() - 1):
+		var v0 := float(i) / float(points.size() - 1)
+		var v1 := float(i + 1) / float(points.size() - 1)
+		st.set_uv(Vector2(0.0, v0)); st.add_vertex(left_top[i])
+		st.set_uv(Vector2(0.5, v0)); st.add_vertex(mid_top[i])
+		st.set_uv(Vector2(0.5, v1)); st.add_vertex(mid_top[i + 1])
+		st.set_uv(Vector2(0.0, v0)); st.add_vertex(left_top[i])
+		st.set_uv(Vector2(0.5, v1)); st.add_vertex(mid_top[i + 1])
+		st.set_uv(Vector2(0.0, v1)); st.add_vertex(left_top[i + 1])
+
+		st.set_uv(Vector2(0.5, v0)); st.add_vertex(mid_top[i])
+		st.set_uv(Vector2(1.0, v0)); st.add_vertex(right_top[i])
+		st.set_uv(Vector2(1.0, v1)); st.add_vertex(right_top[i + 1])
+		st.set_uv(Vector2(0.5, v0)); st.add_vertex(mid_top[i])
+		st.set_uv(Vector2(1.0, v1)); st.add_vertex(right_top[i + 1])
+		st.set_uv(Vector2(0.5, v1)); st.add_vertex(mid_top[i + 1])
+
+		st.add_vertex(left_bot[i]); st.add_vertex(left_top[i]); st.add_vertex(left_top[i + 1])
+		st.add_vertex(left_bot[i]); st.add_vertex(left_top[i + 1]); st.add_vertex(left_bot[i + 1])
+
+		st.add_vertex(right_top[i]); st.add_vertex(right_bot[i]); st.add_vertex(right_bot[i + 1])
+		st.add_vertex(right_top[i]); st.add_vertex(right_bot[i + 1]); st.add_vertex(right_top[i + 1])
+
+	st.generate_normals()
+	var mesh := st.commit()
+	if not key_tag.is_empty():
+		_mesh_cache[key] = mesh
+	return mesh
+
+
+static func build_flower_mesh(petal_count: int = 5, radius: float = 0.14) -> ArrayMesh:
+	var key := "flower|%d|%.2f" % [petal_count, radius]
+	if _mesh_cache.has(key):
+		return _mesh_cache[key] as ArrayMesh
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var center := Vector3(0.0, 0.015, 0.0)
+	for i in range(petal_count):
+		var a := (float(i) / float(petal_count)) * TAU
+		var a_l := a - 0.36
+		var a_r := a + 0.36
+		var p_l := Vector3(cos(a_l) * radius * 0.65, 0.032, sin(a_l) * radius * 0.65)
+		var p_tip := Vector3(cos(a) * radius, 0.048, sin(a) * radius)
+		var p_r := Vector3(cos(a_r) * radius * 0.65, 0.032, sin(a_r) * radius * 0.65)
+
+		st.set_uv(Vector2(0.5, 0.0)); st.add_vertex(center)
+		st.set_uv(Vector2(0.0, 0.6)); st.add_vertex(p_l)
+		st.set_uv(Vector2(0.5, 1.0)); st.add_vertex(p_tip)
+
+		st.set_uv(Vector2(0.5, 0.0)); st.add_vertex(center)
+		st.set_uv(Vector2(0.5, 1.0)); st.add_vertex(p_tip)
+		st.set_uv(Vector2(1.0, 0.6)); st.add_vertex(p_r)
+
+	st.generate_normals()
+	var mesh := st.commit()
+	_mesh_cache[key] = mesh
+	return mesh
+
+
+static func build_mountain_ridge_mesh(radius: float = 12.0, height: float = 20.0, seed_val: float = 1.0) -> ArrayMesh:
+	var key := "mtn|%.2f|%.2f|%.2f" % [radius, height, seed_val]
+	if _mesh_cache.has(key):
+		return _mesh_cache[key] as ArrayMesh
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 12
+	var rings := 5
+	var grid: Array = []
+	for r in range(rings + 1):
+		var t := float(r) / float(rings)
+		var row: Array[Vector3] = []
+		for s in range(segs + 1):
+			var ang := (float(s) / float(segs)) * TAU
+			var ridge_mod := 1.0 + 0.28 * sin(ang * 3.0 + seed_val * 2.1) + 0.16 * cos(ang * 5.0 - seed_val)
+			var rad_t := radius * (1.0 - pow(t, 0.88) * 0.94) * ridge_mod
+			var y := height * pow(t, 0.92) + (0.04 * height * sin(ang * 2.0 + seed_val) * (1.0 - t))
+			var drift_x := sin(seed_val) * 1.4 * t
+			var drift_z := cos(seed_val) * 0.9 * t
+			row.append(Vector3(cos(ang) * rad_t + drift_x, y, sin(ang) * rad_t + drift_z))
+		grid.append(row)
+
+	for r in range(rings):
+		for s in range(segs):
+			var p00: Vector3 = grid[r][s]
+			var p10: Vector3 = grid[r + 1][s]
+			var p11: Vector3 = grid[r + 1][s + 1]
+			var p01: Vector3 = grid[r][s + 1]
+			st.add_vertex(p00); st.add_vertex(p01); st.add_vertex(p11)
+			st.add_vertex(p00); st.add_vertex(p11); st.add_vertex(p10)
+
+	st.generate_normals()
+	var mesh := st.commit()
+	_mesh_cache[key] = mesh
+	return mesh
+
+
+static func build_roof_shingle_strip_mesh(length_z: float = 4.5, tile_w: float = 0.28, tile_d: float = 0.42) -> ArrayMesh:
+	var tiles := maxi(4, int(round(length_z / tile_d)))
+	var key := "rshingle|%.2f|%.2f|%d" % [length_z, tile_w, tiles]
+	if _mesh_cache.has(key):
+		return _mesh_cache[key] as ArrayMesh
+
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var step_z := length_z / float(tiles)
+	var start_z := -length_z * 0.5
+	for i in range(tiles):
+		var z0 := start_z + float(i) * step_z
+		var z1 := z0 + step_z * 0.92
+		var zm := (z0 + z1) * 0.5
+		var y_off := 0.022 if (i % 2 == 0) else 0.0
+		var a := Vector3(-tile_w * 0.5, 0.055 + y_off, z0)
+		var b := Vector3(-tile_w * 0.5, 0.055 + y_off, z1)
+		var c := Vector3(tile_w * 0.5, 0.0 + y_off, z1)
+		var d := Vector3(tile_w * 0.5, 0.0 + y_off, z0)
+		var tip := Vector3(tile_w * 0.58, -0.02 + y_off, zm)
+		st.add_vertex(a); st.add_vertex(b); st.add_vertex(c)
+		st.add_vertex(a); st.add_vertex(c); st.add_vertex(d)
+		st.add_vertex(b); st.add_vertex(tip); st.add_vertex(c)
+		st.add_vertex(d); st.add_vertex(c); st.add_vertex(tip)
+
+	st.generate_normals()
+	var mesh := st.commit()
+	_mesh_cache[key] = mesh
+	return mesh

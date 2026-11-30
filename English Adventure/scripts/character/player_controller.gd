@@ -14,17 +14,17 @@ extends CharacterBody3D
 @export var world_half_extent_z: float = 11.5
 
 @export_group("Third-person Camera Manager")
-@export_range(3.8, 10.5, 0.2) var camera_distance: float = 6.0
-@export_range(1.1, 2.4, 0.05) var camera_height: float = 1.65
+@export_range(3.8, 10.5, 0.2) var camera_distance: float = 5.8
+@export_range(1.1, 2.4, 0.05) var camera_height: float = 1.52
 @export_range(0.4, 2.0, 0.1) var camera_sensitivity: float = 1.0
-@export_range(3.0, 16.0, 0.5) var camera_smoothing: float = 9.0
+@export_range(3.0, 16.0, 0.5) var camera_smoothing: float = 9.5
 @export_range(0.8, 3.5, 0.1) var camera_rotation_speed: float = 1.9
 @export var camera_collision: bool = true
 
 const MIN_CAM_DIST: float = 3.8
 const MAX_CAM_DIST: float = 10.5
-const DEFAULT_CAM_DIST: float = 6.0
-const DEFAULT_CAM_PITCH: float = -0.36
+const DEFAULT_CAM_DIST: float = 5.8
+const DEFAULT_CAM_PITCH: float = -0.28
 
 var virtual_move_vector: Vector2 = Vector2.ZERO
 var movement_locked: bool = false

@@ -136,7 +136,23 @@ func _draw() -> void:
 		terrain_col = Color(0.20, 0.14, 0.32, 0.65)
 	draw_circle(center, radius - 4.0, terrain_col)
 
-	# Compass grid & plaza marker in world coordinates
+	# Compass grid & village landmarks in world coordinates
+	if _area_id == "welcome_village":
+		var path_col := Color(0.84, 0.68, 0.44, 0.36)
+		var p_plaza := _world_to_minimap(Vector2(0.0, 1.5), center, radius)
+		var p_owl := _world_to_minimap(Vector2(0.0, -5.8), center, radius)
+		var p_west := _world_to_minimap(Vector2(-10.2, 0.6), center, radius)
+		var p_east := _world_to_minimap(Vector2(16.5, 1.25), center, radius)
+		var p_fountain := _world_to_minimap(Vector2(-5.0, -1.0), center, radius)
+		draw_line(p_plaza, p_owl, path_col, 2.2)
+		draw_line(p_plaza, p_west, path_col, 2.0)
+		draw_line(p_plaza, p_east, path_col, 2.2)
+		draw_circle(p_fountain, 3.2, Color(0.24, 0.78, 0.96, 0.68))
+		for house_pos in [Vector2(0.0, -7.8), Vector2(11.6, -4.6), Vector2(-11.8, -4.8)]:
+			var hp := _world_to_minimap(house_pos, center, radius)
+			if hp.distance_to(center) < radius - 7.0:
+				draw_rect(Rect2(hp - Vector2(3.5, 3.0), Vector2(7.0, 6.0)), Color(0.45, 0.38, 0.76, 0.78))
+
 	var plaza_pt := _world_to_minimap(Vector2(0.0, 1.5), center, radius)
 	if plaza_pt.distance_to(center) < radius - 6.0:
 		draw_arc(plaza_pt, radius * 0.22, 0.0, TAU, 20, Color(0.84, 0.72, 0.48, 0.32), 1.5)

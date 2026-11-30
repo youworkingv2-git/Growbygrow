@@ -7,6 +7,7 @@ class_name AmbientLife3D
 
 var _butterflies: Array[Dictionary] = []
 var _birds: Array[Dictionary] = []
+var _clouds: Array[Dictionary] = []
 var _time: float = 0.0
 var _center_pos: Vector3 = Vector3.ZERO
 
@@ -15,11 +16,13 @@ func setup_village_life(butterfly_spots: Array[Vector3], center: Vector3 = Vecto
 	_center_pos = center
 	_butterflies.clear()
 	_birds.clear()
+	_clouds.clear()
 	for child in get_children():
 		child.queue_free()
 
 	_spawn_butterflies(butterfly_spots)
 	_spawn_birds()
+	_spawn_clouds()
 	_apply_quality_visibility()
 	if not EventBus.settings_changed.is_connected(_apply_quality_visibility):
 		EventBus.settings_changed.connect(_apply_quality_visibility)
@@ -145,20 +148,88 @@ func _spawn_birds() -> void:
 		})
 
 
+func _spawn_clouds() -> void:
+	var cloud_mat := StandardMaterial3D.new()
+	cloud_mat.albedo_color = Color("#FAFCFF")
+	cloud_mat.roughness = 0.92
+	cloud_mat.emission_enabled = true
+	cloud_mat.emission = Color("#EAF4FF")
+	cloud_mat.emission_energy_multiplier = 0.25
+
+	var puff_mesh := SphereMesh.new()
+	puff_mesh.radius = 1.8
+	puff_mesh.height = 2.1
+	puff_mesh.rings = 6
+	puff_mesh.radial_segments = 10
+
+	var cloud_specs := [
+		{ "x": -34.0, "y": 23.0, "z": -56.0, "scale": 1.45, "speed": 0.35 },
+		{ "x": -10.0, "y": 25.5, "z": -62.0, "scale": 1.75, "speed": 0.28 },
+		{ "x": 18.0,  "y": 24.0, "z": -54.0, "scale": 1.35, "speed": 0.32 },
+		{ "x": 42.0,  "y": 22.5, "z": -48.0, "scale": 1.55, "speed": 0.30 },
+		{ "x": -22.0, "y": 26.0, "z": 46.0,  "scale": 1.40, "speed": 0.26 },
+		{ "x": 24.0,  "y": 24.5, "z": 50.0,  "scale": 1.50, "speed": 0.29 },
+	]
+	for i in range(cloud_specs.size()):
+		var cs: Dictionary = cloud_specs[i]
+		var root := Node3D.new()
+		root.name = "SkyCloud_%d" % i
+		root.position = Vector3(float(cs["x"]), float(cs["y"]), float(cs["z"]))
+		root.scale = Vector3.ONE * float(cs["scale"])
+		add_child(root)
+
+		var puff_offsets := [
+			{ "pos": Vector3(0.0, 0.3, 0.0), "sc": Vector3(1.55, 1.05, 1.15) },
+			{ "pos": Vector3(-1.9, -0.1, 0.2), "sc": Vector3(1.15, 0.85, 0.95) },
+			{ "pos": Vector3(1.85, -0.05, -0.1), "sc": Vector3(1.22, 0.90, 1.00) },
+			{ "pos": Vector3(0.55, 0.65, -0.45), "sc": Vector3(1.05, 0.88, 0.92) },
+		]
+		for p in puff_offsets:
+			var mi := MeshInstance3D.new()
+			mi.mesh = puff_mesh
+			mi.material_override = cloud_mat
+			mi.position = p["pos"]
+			mi.scale = p["sc"]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mi)
+
+		_clouds.append({
+			"node": root,
+			"base_x": float(cs["x"]),
+			"y": float(cs["y"]),
+			"z": float(cs["z"]),
+			"speed": float(cs["speed"]),
+			"phase": float(i) * 1.9,
+		})
+
+
 func _apply_quality_visibility() -> void:
 	var q := SettingsManager.graphics_quality
 	for i in range(_butterflies.size()):
 		var b_node: Node3D = _butterflies[i]["node"]
 		if is_instance_valid(b_node):
-			b_node.visible = true if q == "high" else (i < 3 if q == "medium" else i < 2)
+			b_node.visible = true if q == "high" else (i < 4 if q == "medium" else i < 2)
 	for i in range(_birds.size()):
 		var bird_node: Node3D = _birds[i]["node"]
 		if is_instance_valid(bird_node):
 			bird_node.visible = (q != "low") or (i == 0)
+	for i in range(_clouds.size()):
+		var cloud_node: Node3D = _clouds[i]["node"]
+		if is_instance_valid(cloud_node):
+			cloud_node.visible = true if q != "low" else (i < 3)
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	for cl in _clouds:
+		var c_node: Node3D = cl["node"]
+		if not is_instance_valid(c_node) or not c_node.visible:
+			continue
+		var bx: float = float(cl["base_x"])
+		var sp: float = float(cl["speed"])
+		var ph: float = float(cl["phase"])
+		var wrapped_x := fmod(bx + _time * sp + 65.0, 130.0) - 65.0
+		c_node.position = Vector3(wrapped_x, float(cl["y"]) + sin(_time * 0.35 + ph) * 0.35, float(cl["z"]))
 	for b in _butterflies:
 		var node: Node3D = b["node"]
 		if not is_instance_valid(node) or not node.visible:
