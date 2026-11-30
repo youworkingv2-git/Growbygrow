@@ -1,25 +1,13 @@
-# Dynamic Environment, NPC & Buddy Animation
+# Environment Animation (`ENVIRONMENT_ANIMATION.md`)
 
-**Implementation:** `scripts/visual3d/ambient_life_3d.gd`, `scripts/character/npc_controller.gd`, `scripts/character/buddy_controller.gd`, `scripts/visual3d/character_rig_3d.gd`
-
----
-
-## 1. Living World Animations (Visible When Player Stands Still)
-- **Vegetation:** Trees, shrubs, vines, flowers (`stylized_foliage_wind.gdshader`), and instanced grass tufts (`stylized_grass_wind.gdshader`) sway asynchronously across world space.
-- **Water:** Fountain ripples, parabolic water jets, crystal spin, plume spray, splash droplets, and mist animate continuously.
-- **Ambient Creatures (`AmbientLife3D`):**
-  - 5 animated 3D **Butterflies** with twin flapping wing pivots gliding in figure-8 paths above village flowerbeds.
-  - 4 distant **Soaring Birds** circling high above the valley horizon.
-- **Sunlit Motes:** Gentle golden dust/pollen `CPUParticles3D` drifting through the plaza.
-
----
-
-## 2. NPC & Buddy Articulated Animations (`CharacterRig3D`)
-- **Shared Rig Capabilities (`update_blink_and_breath`):** Natural periodic eye blinking (`3.2–5.6s` cadence) + subtle chest breathing scale.
-- **NPCs (`NpcController`):**
-  - Weight-shift idle sway (`body_pivot.rotation.z`) + breathing bob (`body_pivot.position.y`).
-  - Proximity head-tracking (`head_pivot.rotation.y` smoothly turns toward nearby player within `6m` before full body rotation on interaction).
-  - Expressive arm gestures during dialogue/voice playback (`_is_talking` / `_is_speaking_audio`) and celebratory arm-raise when a quest reward is claimed.
-- **Buddy (`BuddyController`):**
-  - Wing flapping + tail wagging modulated by mood (`IDLE`, `HAPPY`, `THINKING`, `TALKING`, `CELEBRATING`).
-  - `THINKING` tilts `head_pivot`, `TALKING` animates arm gestures + speaking mouth, `CELEBRATING` spins/flaps without shaking the entire root node.
+## 1. Living Village Animations
+When the player stands still in Welcome Village, all world layers remain alive:
+1. **Grass & Flowers (`stylized_grass_wind.gdshader`, `stylized_foliage_wind.gdshader`):** Multi-frequency gust waves bend 3D grass blades, flower petals, shrubs, and tree leaf clusters independently using world-space phase & `INSTANCE_CUSTOM` offsets (never moving as a single rigid block).
+2. **Water System (`FountainController` + `stylized_water.gdshader` + `stylized_water_jet.gdshader`):** Radial ripples, scrolling UV arching water jets, upward plume spray, basin ring splash droplets, floating mist, and rotating crystal finial.
+3. **Ambient Creatures (`AmbientLife3D`):**
+   - **Butterflies:** 8 colorful butterflies fluttering in figure-8 paths above village flowerbeds.
+   - **Soaring Birds & Perched Songbirds:** 4 birds gliding high across the valley sky + 3 songbirds hopping/looking around on Academy roof, Lily's roof, and the Gateway Arch.
+4. **Atmospheric Motion:** Drifting 3D sky clouds (`SkyClouds3D`), sunlit falling leaves (`WindLeavesParticles`), golden dust/pollen motes (`AmbientParticles`), and gentle chimney smoke (`ChimneySmoke`).
+5. **NPC Living Activity (`NpcController`):**
+   - `professor_owl` (`0.78m` loop) and `lily` (`1.15m` loop) perform gentle bounded strolls around their posts with walk leg/arm animation and periodic pauses.
+   - Approaching within `~5.2m` or interacting pauses strolling, smoothly turns the NPC toward the player, plays a friendly greeting wave, and keeps `DialogueManager` / `QuestManager` hooks 100% intact.

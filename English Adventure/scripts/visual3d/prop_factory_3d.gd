@@ -532,25 +532,25 @@ static func build_village_cottage(
 	_mesh_part(house, "DoorRing", _sph(0.06), brass_m, Vector3(0.28, 1.14, 2.04))
 
 	# Front Flanking Windows + Shutters + Flower Boxes
-	for fx in [-1.52, 1.52]:
+	for fx: float in [-1.52, 1.52]:
 		_mesh_part(house, "FrontWinFrame", _box(Vector3(0.64, 0.72, 0.16)), timber_m, Vector3(fx, 1.48, 2.00))
 		_mesh_part(house, "FrontWinGlass", _box(Vector3(0.46, 0.54, 0.18)), window_glow, Vector3(fx, 1.48, 2.01))
 		_mesh_part(house, "FrontWinBox", _box(Vector3(0.72, 0.16, 0.24)), dark_timber_m, Vector3(fx, 1.06, 2.10))
 		_mesh_part(house, "FrontWinPlant", StylizedMeshKit.build_leaf_clump_mesh(fx * 1.7, 0.26, 0.16, 5, 7, 0.18), vine_m, Vector3(fx, 1.18, 2.12))
 		var bloom_c := _mat(Color("#FF79A8") if fx < 0.0 else Color("#FFD54A"), 0.42)
-		for bi in [-0.14, 0.0, 0.14]:
+		for bi: float in [-0.14, 0.0, 0.14]:
 			_mesh_part(house, "WinBloom", StylizedMeshKit.build_flower_bloom_mesh(5, 0.075), bloom_c, Vector3(fx + bi, 1.24, 2.16), Vector3(22, 0, 0), Vector3.ONE, 0.0, false)
 
 	# Side Arched Windows with Wooden Shutters & Warm Glow
-	for sx in [-2.14, 2.14]:
-		for sz in [-0.74, 0.74]:
+	for sx: float in [-2.14, 2.14]:
+		for sz: float in [-0.74, 0.74]:
 			_mesh_part(house, "SideWinFrame", _box(Vector3(0.16, 0.84, 0.64)), timber_m, Vector3(sx, 1.48, sz))
 			_mesh_part(house, "SideWinGlass", _box(Vector3(0.18, 0.64, 0.44)), window_glow, Vector3(sx, 1.48, sz))
 			_mesh_part(house, "ShutterA", _box(Vector3(0.12, 0.72, 0.16)), shutter_m, Vector3(sx, 1.48, sz - 0.38))
 			_mesh_part(house, "ShutterB", _box(Vector3(0.12, 0.72, 0.16)), shutter_m, Vector3(sx, 1.48, sz + 0.38))
 
 	# Front Flanking Wooden Barrel Planters with Lush Shrubs
-	for bx in [-1.26, 1.26]:
+	for bx: float in [-1.26, 1.26]:
 		_mesh_part(house, "PorchBarrel", _cyl(0.24, 0.22, 0.56, 10), barrel_m, Vector3(bx, 0.28, 2.38))
 		_mesh_part(house, "BarrelHoopT", _torus(0.22, 0.25), iron_m, Vector3(bx, 0.44, 2.38))
 		_mesh_part(house, "BarrelHoopB", _torus(0.22, 0.25), iron_m, Vector3(bx, 0.14, 2.38))

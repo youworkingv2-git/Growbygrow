@@ -393,7 +393,7 @@ static func build_shingle_roof_mesh(
 	var rows := maxi(3, tile_rows)
 	var thick := 0.14
 
-	for side_sign in [-1.0, 1.0]:
+	for side_sign: float in [-1.0, 1.0]:
 		for i in range(rows):
 			var t0 := float(i) / float(rows)
 			var t1 := float(i + 1) / float(rows)
@@ -505,7 +505,7 @@ static func build_curved_curb_mesh(
 
 	var hw := road_width * 0.5
 	var n_pts := samples.size()
-	for side_sign in [-1.0, 1.0]:
+	for side_sign: float in [-1.0, 1.0]:
 		var prev_in_b := Vector3.ZERO
 		var prev_in_t := Vector3.ZERO
 		var prev_out_t := Vector3.ZERO
