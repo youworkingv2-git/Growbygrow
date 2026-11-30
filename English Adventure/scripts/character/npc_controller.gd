@@ -26,10 +26,8 @@ var _is_speaking_audio: bool = false
 var _celebrate_timer: float = 0.0
 var _quest_aura_ring: MeshInstance3D = null
 var _home_pos: Vector3 = Vector3.ZERO
-var _home_captured: bool = false
-var _wander_target: Vector3 = Vector3.ZERO
-var _wander_pause: float = 1.8
-var _wander_moving: bool = false
+var _has_home_pos: bool = false
+var _patrol_time: float = 0.0
 
 @onready var visual_slot: Asset3DSlot = $VisualSlot
 @onready var name_label: Label3D = $NameLabel3D
@@ -104,11 +102,9 @@ func _build_quest_aura_ring() -> void:
 
 func _process(delta: float) -> void:
 	_idle_t += delta
-	if not _home_captured and is_inside_tree():
+	if not _has_home_pos:
 		_home_pos = position
-		_wander_target = _home_pos
-		_home_captured = true
-
+		_has_home_pos = true
 	if _celebrate_timer > 0.0:
 		_celebrate_timer = maxf(0.0, _celebrate_timer - delta)
 		if _celebrate_timer == 0.0:
@@ -121,51 +117,48 @@ func _process(delta: float) -> void:
 		dist_sq = global_position.distance_squared_to(player_node.global_position)
 		is_near = focus_ring.visible or _is_talking or dist_sq <= PROXIMITY_LABEL_RADIUS_SQ
 
-	# Safe, bounded village activity (strolling gently near home spot when player isn't interacting)
-	var is_walking_now := false
-	var walk_yaw := 0.0
-	var patrol_radius := 1.25 if npc_id == "lily" else (0.55 if npc_id == "professor_owl" else 0.0)
-	if patrol_radius > 0.0 and _home_captured and not (_is_talking or focus_ring.visible or dist_sq <= 14.0):
-		if _wander_moving:
-			var to_t := _wander_target - position
-			to_t.y = 0.0
-			var d := to_t.length()
-			if d < 0.08:
-				_wander_moving = false
-				_wander_pause = 2.2 + fmod(_idle_t * 1.7, 2.0)
-			else:
-				var move_step := minf(d, delta * 0.95)
-				position += to_t.normalized() * move_step
-				walk_yaw = atan2(to_t.x, to_t.z)
-				is_walking_now = true
-		else:
-			_wander_pause -= delta
-			if _wander_pause <= 0.0:
-				var ang := _idle_t * 1.37 + (0.0 if npc_id == "lily" else 2.1)
-				var rad := patrol_radius * (0.65 + 0.35 * sin(_idle_t * 0.9))
-				_wander_target = _home_pos + Vector3(cos(ang) * rad, 0.0, sin(ang) * rad)
-				_wander_moving = true
-	else:
-		_wander_moving = false
+	# Safe local village patrol when player isn't interacting nearby
+	var patrol_speed := 0.0
+	var patrol_radius := 0.0
+	if npc_id == "lily":
+		patrol_radius = 1.15
+	elif npc_id == "professor_owl":
+		patrol_radius = 0.78
+	var is_patrolling := patrol_radius > 0.0 and not _is_talking and not focus_ring.visible and dist_sq > 27.0 and current_state != NpcState.CELEBRATING
+	var desired_yaw := 0.0
+	if is_patrolling:
+		# Pause periodically (40% of cycle) to look around / gesture naturally
+		var cycle := fmod(_idle_t, 9.5)
+		if cycle < 5.8:
+			_patrol_time += delta * 0.62
+			var target_p := _home_pos + Vector3(sin(_patrol_time) * patrol_radius, 0.0, sin(_patrol_time * 2.0) * (patrol_radius * 0.42))
+			var move_v := target_p - position
+			move_v.y = 0.0
+			var d_len := move_v.length()
+			if d_len > 0.02:
+				patrol_speed = minf(1.0, d_len * 2.5)
+				position = position.lerp(target_p, minf(1.0, delta * 2.4))
+				desired_yaw = atan2(move_v.x, move_v.z)
 
 	if _rig != null and is_instance_valid(_rig):
 		_rig.update_blink_and_breath(delta, _idle_t)
 		if _rig.body_pivot != null:
-			var bob_speed := 7.5 if is_walking_now else (5.5 if current_state == NpcState.CELEBRATING else 2.2)
-			var bob_amp := 0.036 if is_walking_now else (0.055 if current_state == NpcState.CELEBRATING else 0.024)
-			_rig.body_pivot.position.y = absf(sin(_idle_t * bob_speed)) * bob_amp if is_walking_now else sin(_idle_t * bob_speed) * bob_amp
-			_rig.body_pivot.rotation.z = sin(_idle_t * 1.15) * (0.015 if is_walking_now else 0.032)
-		if _rig.left_leg_pivot != null and _rig.right_leg_pivot != null:
-			var leg_target := sin(_idle_t * 7.5) * 0.42 if is_walking_now else 0.0
-			_rig.left_leg_pivot.rotation.x = lerpf(_rig.left_leg_pivot.rotation.x, leg_target, minf(1.0, delta * 8.0))
-			_rig.right_leg_pivot.rotation.x = lerpf(_rig.right_leg_pivot.rotation.x, -leg_target, minf(1.0, delta * 8.0))
+			var bob_speed := 7.2 if patrol_speed > 0.15 else (5.5 if current_state == NpcState.CELEBRATING else 2.2)
+			var bob_amp := 0.042 if patrol_speed > 0.15 else (0.055 if current_state == NpcState.CELEBRATING else 0.024)
+			_rig.body_pivot.position.y = absf(sin(_idle_t * bob_speed)) * bob_amp if patrol_speed > 0.15 else sin(_idle_t * bob_speed) * bob_amp
+			_rig.body_pivot.rotation.z = sin(_idle_t * 1.15) * 0.032
 		if _rig.head_pivot != null:
+			# Turn head gently toward player when nearby before full body rotation on interaction
 			var target_head_yaw := sin(_idle_t * 1.1) * 0.14
 			if player_node != null and is_instance_valid(player_node) and dist_sq <= 36.0 and not (_is_talking or focus_ring.visible):
 				var pd := Vector2(player_node.global_position.x - global_position.x, player_node.global_position.z - global_position.z)
 				if pd.length_squared() > 0.04:
 					target_head_yaw = clampf(wrapf(atan2(pd.x, pd.y) - visual_slot.rotation.y, -PI, PI), -0.68, 0.68)
 			_rig.head_pivot.rotation.y = lerp_angle(_rig.head_pivot.rotation.y, target_head_yaw, minf(1.0, delta * 4.5))
+		if _rig.left_leg_pivot != null and _rig.right_leg_pivot != null:
+			var stride := sin(_idle_t * 7.2) * 0.38 * patrol_speed
+			_rig.left_leg_pivot.rotation.x = lerpf(_rig.left_leg_pivot.rotation.x, stride, minf(1.0, delta * 8.0))
+			_rig.right_leg_pivot.rotation.x = lerpf(_rig.right_leg_pivot.rotation.x, -stride, minf(1.0, delta * 8.0))
 		if _rig.left_arm_pivot != null and _rig.right_arm_pivot != null:
 			if _is_talking or _is_speaking_audio:
 				_rig.left_arm_pivot.rotation.x = -0.32 + sin(_idle_t * 5.2) * 0.24
@@ -174,12 +167,17 @@ func _process(delta: float) -> void:
 			elif current_state == NpcState.CELEBRATING:
 				_rig.left_arm_pivot.rotation.z = 0.75 + sin(_idle_t * 9.0) * 0.25
 				_rig.right_arm_pivot.rotation.z = -0.75 - sin(_idle_t * 9.0) * 0.25
-			elif is_walking_now:
-				var swing := sin(_idle_t * 7.5) * 0.36
-				_rig.left_arm_pivot.rotation.x = lerpf(_rig.left_arm_pivot.rotation.x, -swing, minf(1.0, delta * 8.0))
-				_rig.right_arm_pivot.rotation.x = lerpf(_rig.right_arm_pivot.rotation.x, swing, minf(1.0, delta * 8.0))
-				_rig.left_arm_pivot.rotation.z = lerpf(_rig.left_arm_pivot.rotation.z, 0.0, minf(1.0, delta * 6.0))
-				_rig.right_arm_pivot.rotation.z = lerpf(_rig.right_arm_pivot.rotation.z, 0.0, minf(1.0, delta * 6.0))
+			elif focus_ring.visible and dist_sq <= 14.0:
+				# Friendly wave reaction when player approaches
+				_rig.right_arm_pivot.rotation.x = lerpf(_rig.right_arm_pivot.rotation.x, -1.05, minf(1.0, delta * 6.0))
+				_rig.right_arm_pivot.rotation.z = -0.35 + sin(_idle_t * 6.5) * 0.22
+				_rig.left_arm_pivot.rotation.x = lerpf(_rig.left_arm_pivot.rotation.x, 0.0, minf(1.0, delta * 5.0))
+			elif patrol_speed > 0.15:
+				var walk_arm := sin(_idle_t * 7.2) * 0.34 * patrol_speed
+				_rig.left_arm_pivot.rotation.x = lerpf(_rig.left_arm_pivot.rotation.x, -walk_arm, minf(1.0, delta * 8.0))
+				_rig.right_arm_pivot.rotation.x = lerpf(_rig.right_arm_pivot.rotation.x, walk_arm, minf(1.0, delta * 8.0))
+				_rig.left_arm_pivot.rotation.z = lerpf(_rig.left_arm_pivot.rotation.z, 0.0, minf(1.0, delta * 5.0))
+				_rig.right_arm_pivot.rotation.z = lerpf(_rig.right_arm_pivot.rotation.z, 0.0, minf(1.0, delta * 5.0))
 			else:
 				var sway := sin(_idle_t * 2.0) * 0.08
 				_rig.left_arm_pivot.rotation.x = lerpf(_rig.left_arm_pivot.rotation.x, sway, minf(1.0, delta * 5.0))
@@ -199,15 +197,15 @@ func _process(delta: float) -> void:
 		_quest_aura_ring.scale = Vector3(pulse, 1.0, pulse)
 
 	if player_node != null and is_instance_valid(player_node):
-		if focus_ring.visible or _is_talking or dist_sq <= 14.0:
+		if focus_ring.visible or _is_talking or dist_sq <= 20.0:
 			var d := Vector2(player_node.global_position.x - global_position.x, player_node.global_position.z - global_position.z)
 			if d.length_squared() > 0.04:
 				var target_yaw := atan2(d.x, d.y)
 				visual_slot.rotation.y = lerp_angle(visual_slot.rotation.y, target_yaw, minf(1.0, delta * 5.5))
-		elif is_walking_now:
-			visual_slot.rotation.y = lerp_angle(visual_slot.rotation.y, walk_yaw, minf(1.0, delta * 6.0))
+		elif patrol_speed > 0.15:
+			visual_slot.rotation.y = lerp_angle(visual_slot.rotation.y, desired_yaw, minf(1.0, delta * 4.5))
 		else:
-			visual_slot.rotation.y = lerp_angle(visual_slot.rotation.y, 0.0, minf(1.0, delta * 2.4))
+			visual_slot.rotation.y = lerp_angle(visual_slot.rotation.y, 0.0, minf(1.0, delta * 3.0))
 
 	name_label.visible = is_near
 	if focus_ring.visible:

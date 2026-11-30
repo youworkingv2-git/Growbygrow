@@ -250,17 +250,6 @@ func _apply_design_system() -> void:
 	var clear_map_frame := StyleBoxEmpty.new()
 	minimap_panel.add_theme_stylebox_override("panel", clear_map_frame)
 
-	tracker_title.add_theme_color_override("font_color", Color("#FDE047"))
-	tracker_step.add_theme_color_override("font_color", Color("#F1F5F9"))
-	var exp_bg := StyleBoxFlat.new()
-	exp_bg.bg_color = Color(0.07, 0.12, 0.22, 0.95)
-	exp_bg.set_corner_radius_all(6)
-	var exp_fg := StyleBoxFlat.new()
-	exp_fg.bg_color = Color("#F5B82E")
-	exp_fg.set_corner_radius_all(6)
-	exp_bar.add_theme_stylebox_override("background", exp_bg)
-	exp_bar.add_theme_stylebox_override("fill", exp_fg)
-
 	for m: PanelContainer in [dialogue_box, quest_intro_popup, quest_done_popup, area_locked_popup, area_unlocked_popup, quest_log_modal, bag_modal]:
 		m.add_theme_stylebox_override("panel", solid_modal)
 	dialogue_box.add_theme_stylebox_override("panel", UIDesignSystem.make_panel_style(Color(0.07, 0.12, 0.23, 1.0), UIDesignSystem.PRIMARY, 16, 2, 0, 0))
@@ -644,20 +633,16 @@ func _refresh_quest_tracker() -> void:
 
 
 func _refresh_localized_labels() -> void:
-	var use_touch := SceneRouter.is_mobile_or_compact() or _touch_input_seen
-	map_btn.text = "" if use_touch else "M"
+	for b: Button in [map_btn, quests_btn, bag_btn, desktop_buddy_btn, learn_btn, minigames_btn, save_btn]:
+		b.text = ""
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.expand_icon = true
 	map_btn.tooltip_text = "%s [M]" % LocalizationManager.tr_key("btn_map", "Bản đồ")
-	quests_btn.text = "" if use_touch else "Tab"
 	quests_btn.tooltip_text = "%s [Tab]" % LocalizationManager.tr_key("btn_quests", "Nhiệm vụ")
-	bag_btn.text = "" if use_touch else LocalizationManager.tr_key("btn_bag_short", "Túi")
 	bag_btn.tooltip_text = LocalizationManager.tr_key("btn_bag", "Túi đồ")
-	desktop_buddy_btn.text = "H"
 	desktop_buddy_btn.tooltip_text = "%s [H]" % LocalizationManager.tr_key("btn_buddy", "Hỏi Buddy")
-	learn_btn.text = "" if use_touch else "L"
 	learn_btn.tooltip_text = "%s [L]" % LocalizationManager.tr_key("btn_learn", "Học tập")
-	minigames_btn.text = "" if use_touch else "G"
 	minigames_btn.tooltip_text = "%s [G]" % LocalizationManager.tr_key("btn_minigames", "Trò chơi")
-	save_btn.text = "" if use_touch else LocalizationManager.tr_key("btn_save", "Lưu")
 	save_btn.tooltip_text = LocalizationManager.tr_key("btn_save_progress", "Lưu tiến trình")
 
 	settings_btn.text = ""
@@ -990,7 +975,7 @@ func _apply_responsive() -> void:
 	tracker_step.add_theme_font_size_override("font_size", 11 if narrow else 12)
 
 	# 2. BottomDock & Touch Controls (Joystick + RightPad + InteractBanner cleanly separated)
-	var dock_btn_w := 38.0 if narrow else (42.0 if use_touch else 56.0)
+	var dock_btn_w := 38.0 if narrow else (42.0 if use_touch else 44.0)
 	var dock_btn_h := 34.0 if narrow else 38.0
 	for b: Button in [map_btn, quests_btn, bag_btn, desktop_buddy_btn, learn_btn, minigames_btn, save_btn]:
 		b.custom_minimum_size = Vector2(dock_btn_w, dock_btn_h)

@@ -39,32 +39,31 @@ func _apply_area_palette() -> void:
 
 	# Calibrated Filmic Tonemapping to eliminate blown-out highlights & chalky whites
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.88
-	env.tonemap_white = 5.5
+	env.tonemap_exposure = 0.90
+	env.tonemap_white = 5.2
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.54
-	env.ambient_light_color = Color("#94C0EB")
+	env.ambient_light_color = Color("#8DC2EC")
 
-	_sun.shadow_bias = 0.04
-	_sun.shadow_normal_bias = 1.2
-	_sun.shadow_blur = 1.6
+	_sun.shadow_bias = 0.036
+	_sun.shadow_normal_bias = 1.05
+	_sun.shadow_blur = 1.75
 	_sun.directional_shadow_blend_splits = true
 
 	match _area_id:
 		"welcome_village":
-			sky_mat.sky_top_color = Color("#2C6EBD")
-			sky_mat.sky_horizon_color = Color("#9FD2EE")
-			sky_mat.ground_bottom_color = Color("#345F20")
-			sky_mat.ground_horizon_color = Color("#659930")
-			_sun.light_color = Color("#FFE2B2")
-			_sun.light_energy = 1.15
-			_sun.rotation_degrees = Vector3(-42.0, -32.0, 0.0)
-			env.tonemap_exposure = 0.90
+			sky_mat.sky_top_color = Color("#347AD0")
+			sky_mat.sky_horizon_color = Color("#9FD4F3")
+			sky_mat.ground_bottom_color = Color("#376A32")
+			sky_mat.ground_horizon_color = Color("#6EAA4C")
+			_sun.light_color = Color("#FFE3AE")
+			_sun.light_energy = 1.18
+			_sun.rotation_degrees = Vector3(-42.0, -36.0, 0.0)
 			env.ambient_light_energy = 0.50
 			env.fog_enabled = true
-			env.fog_light_color = Color("#A8D5EE")
-			env.fog_density = 0.0048
-			env.fog_sky_affect = 0.22
+			env.fog_light_color = Color("#B4DCF2")
+			env.fog_density = 0.0040
+			env.fog_aerial_perspective = 0.42
 		"alphabet_meadow":
 			sky_mat.sky_top_color = Color("#2E6FBC")
 			sky_mat.sky_horizon_color = Color("#A1D6F2")

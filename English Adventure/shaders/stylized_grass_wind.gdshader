@@ -1,9 +1,9 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 root_color : source_color = vec4(0.24, 0.44, 0.14, 1.0);
-uniform vec4 mid_color : source_color = vec4(0.42, 0.64, 0.19, 1.0);
-uniform vec4 tip_color : source_color = vec4(0.58, 0.80, 0.25, 1.0);
+uniform vec4 root_color : source_color = vec4(0.22, 0.45, 0.17, 1.0);
+uniform vec4 mid_color : source_color = vec4(0.43, 0.67, 0.30, 1.0);
+uniform vec4 tip_color : source_color = vec4(0.57, 0.78, 0.36, 1.0);
 uniform float wind_speed = 2.2;
 uniform float wind_strength = 0.16;
 

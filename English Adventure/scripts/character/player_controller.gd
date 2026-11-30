@@ -15,7 +15,7 @@ extends CharacterBody3D
 
 @export_group("Third-person Camera Manager")
 @export_range(3.8, 10.5, 0.2) var camera_distance: float = 5.8
-@export_range(1.1, 2.4, 0.05) var camera_height: float = 1.52
+@export_range(1.1, 2.4, 0.05) var camera_height: float = 1.58
 @export_range(0.4, 2.0, 0.1) var camera_sensitivity: float = 1.0
 @export_range(3.0, 16.0, 0.5) var camera_smoothing: float = 9.5
 @export_range(0.8, 3.5, 0.1) var camera_rotation_speed: float = 1.9
@@ -24,7 +24,7 @@ extends CharacterBody3D
 const MIN_CAM_DIST: float = 3.8
 const MAX_CAM_DIST: float = 10.5
 const DEFAULT_CAM_DIST: float = 5.8
-const DEFAULT_CAM_PITCH: float = -0.28
+const DEFAULT_CAM_PITCH: float = -0.30
 
 var virtual_move_vector: Vector2 = Vector2.ZERO
 var movement_locked: bool = false
@@ -79,7 +79,7 @@ func apply_look_delta(delta_px: Vector2) -> void:
 	var yaw_step := clampf(delta_px.x * 0.0055 * camera_sensitivity, -0.14, 0.14)
 	var pitch_step := clampf(delta_px.y * 0.0042 * camera_sensitivity, -0.10, 0.10)
 	_cam_yaw -= yaw_step
-	_cam_pitch = clampf(_cam_pitch - pitch_step, -0.78, -0.14)
+	_cam_pitch = clampf(_cam_pitch - pitch_step, -0.74, -0.10)
 
 
 func apply_character_visual(gender_id: String) -> void:
