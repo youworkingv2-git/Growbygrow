@@ -132,6 +132,35 @@ func _apply_web_bisect_if_requested() -> void:
 			if svc != null and layer_node != null:
 				layer_node.remove_child(svc)
 				add_child(svc)
+		"wv_no_lamps", "wv_no_trees", "wv_no_buildings", "wv_no_decor", "wv_no_mountains", "wv_no_roads", "wv_no_ground", "wv_only_ground":
+			var wv := area_container.get_child(0) if area_container.get_child_count() > 0 else null
+			if wv != null:
+				var to_drop: Array[Node] = []
+				for ch in wv.get_children():
+					var cn := str(ch.name)
+					var drop := false
+					match mode:
+						"wv_no_lamps":
+							drop = cn.begins_with("Lamppost") or cn.contains("Lamp")
+						"wv_no_trees":
+							drop = cn.begins_with("StylizedTree") or cn == "DistantForestRing"
+						"wv_no_buildings":
+							drop = cn.begins_with("Cottage3D") or cn.begins_with("AcademyLectern") or cn.begins_with("SupplyCrates") or cn.begins_with("StoneWell") or cn.begins_with("NoticeBoard") or cn.begins_with("WoodenCart") or cn.begins_with("RoundWatchtower") or cn.begins_with("GatewayArch") or cn.begins_with("WoodenBench") or cn.begins_with("Haystack")
+						"wv_no_decor":
+							drop = cn == "VillageDecor" or cn == "AmbientLife3D" or cn.begins_with("Rock3D") or cn.begins_with("RockAccent")
+						"wv_no_mountains":
+							drop = cn.begins_with("Hill_") or cn.begins_with("Mountain") or cn == "SkyClouds3D"
+						"wv_no_roads":
+							drop = cn == "VillageTrails" or cn == "VillageLawn" or cn.begins_with("Plaza") or cn == "TerrainRelief"
+						"wv_no_ground":
+							drop = cn == "GroundMesh" or cn == "GroundCollider"
+						"wv_only_ground":
+							drop = (cn != "GroundMesh" and cn != "GroundCollider")
+					if drop:
+						to_drop.append(ch)
+				for d in to_drop:
+					wv.remove_child(d)
+					d.queue_free()
 		"bare_min":
 			for c in area_container.get_children():
 				c.queue_free()
