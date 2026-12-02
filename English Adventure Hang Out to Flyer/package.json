@@ -1,0 +1,8 @@
+{
+  "name": "english-adventure-hang-out-to-flyer",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes http-server . -p 8765 -c-1 -o /web/"
+  }
+}
